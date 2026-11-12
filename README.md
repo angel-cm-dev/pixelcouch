@@ -127,7 +127,7 @@ for the [Snes9x](https://github.com/snes9xgit/snes9x) core that focuses on every
 
 ## 🛋️ Made for the couch
 
-<p align="center"><img src="docs/assets/controller.svg" alt="Animated controller showing what each button does" width="560"></p>
+<p align="center"><img src="docs/assets/controller.svg" alt="Animated controller showing what each button does" width="680"></p>
 
 | Action | Controller | Keyboard |
 |---|---|---|

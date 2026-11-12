@@ -1,48 +1,135 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 300" width="560" height="300" role="img" aria-label="Animated controller: A plays, B goes back, X continues, Y adds a favorite">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" width="760" height="420" role="img" aria-label="Animated controller: D-pad browses, A plays, B goes back, X continues, Y adds a favorite, LB and RB switch sections">
   <defs>
-    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3a3160"/><stop offset="1" stop-color="#211a3d"/>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#151029"/>
+      <stop offset="1" stop-color="#0a0816"/>
     </linearGradient>
-    <filter id="sh" x="-20%" y="-20%" width="140%" height="160%">
-      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity=".45"/>
+    <radialGradient id="halo" cx="0.5" cy="0.62" r="0.5">
+      <stop offset="0" stop-color="#7c3aed" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#7c3aed" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#ffffff" stroke-opacity=".035"/>
+    </pattern>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b4d9e"/>
+      <stop offset=".45" stop-color="#3b3170"/>
+      <stop offset="1" stop-color="#231c47"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b9a8ff" stop-opacity=".8"/>
+      <stop offset=".5" stop-color="#b9a8ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bump" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6d5fb8"/>
+      <stop offset="1" stop-color="#2f2760"/>
+    </linearGradient>
+    <linearGradient id="well" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#140f2b"/>
+      <stop offset="1" stop-color="#211a44"/>
+    </linearGradient>
+    <linearGradient id="dpad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3270"/>
+      <stop offset="1" stop-color="#1a1536"/>
+    </linearGradient>
+    <radialGradient id="gA" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#7ee69a"/><stop offset="1" stop-color="#239a3f"/></radialGradient>
+    <radialGradient id="gB" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff8f92"/><stop offset="1" stop-color="#c22d33"/></radialGradient>
+    <radialGradient id="gX" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9cc2ff"/><stop offset="1" stop-color="#2f6fe0"/></radialGradient>
+    <radialGradient id="gY" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#d9a21c"/></radialGradient>
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#000" flood-opacity=".55"/>
+    </filter>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
     <style>
       text { font-family: 'Segoe UI', Helvetica, Arial, sans-serif; }
-      .btn { transform-box: fill-box; transform-origin: center; animation: press 4s ease-in-out infinite; }
-      .ba { animation-delay: 0s; } .bb { animation-delay: 1s; } .bx { animation-delay: 2s; } .by { animation-delay: 3s; }
-      @keyframes press { 0%, 20%, 100% { transform: scale(1); filter: none; } 6% { transform: scale(.82); filter: brightness(1.5); } }
-      .cap { opacity: 0; animation: cap 4s ease-in-out infinite; }
-      .ca { animation-delay: 0s; } .cb { animation-delay: 1s; } .cx { animation-delay: 2s; } .cy { animation-delay: 3s; }
-      @keyframes cap { 0%, 25%, 100% { opacity: 0; transform: translateY(6px); } 4%, 20% { opacity: 1; transform: none; } }
-      .pad { animation: bob 5s ease-in-out infinite; }
-      @keyframes bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-6px) rotate(-1deg); } }
-      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .cap.ca { opacity: 1; } }
+      /* 6 steps of 1.5 s each, 9 s loop */
+      .press { transform-box: fill-box; transform-origin: center; animation: press 9s ease-in-out infinite; }
+      @keyframes press { 0%, 9%, 100% { transform: scale(1); filter: none; } 2.5% { transform: scale(.84); filter: brightness(1.45); } }
+      .ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ring 9s ease-out infinite; }
+      @keyframes ring { 0% { opacity: .9; transform: scale(1); } 11% { opacity: 0; transform: scale(2.3); } 100% { opacity: 0; transform: scale(2.3); } }
+      .bumper { animation: bumper 9s ease-in-out infinite; }
+      @keyframes bumper { 0%, 9%, 100% { transform: translateY(0); filter: none; } 2.5% { transform: translateY(5px); filter: brightness(1.5); } }
+      .arrow { opacity: .25; animation: arrow 9s linear infinite; }
+      @keyframes arrow { 0%, 3.5%, 100% { opacity: .25; } 0.6%, 2.6% { opacity: 1; } }
+      .cap { opacity: 0; animation: cap 9s ease-in-out infinite; }
+      @keyframes cap { 0%, 16.6%, 100% { opacity: 0; transform: translateY(8px); } 1.5%, 15% { opacity: 1; transform: none; } }
+      .s1 { animation-delay: 0s; } .s2 { animation-delay: 1.5s; } .s3 { animation-delay: 3s; }
+      .s4 { animation-delay: 4.5s; } .s5 { animation-delay: 6s; } .s6 { animation-delay: 7.5s; }
+      .a2 { animation-delay: .35s; } .a3 { animation-delay: .7s; } .a4 { animation-delay: 1.05s; }
+      .step { animation: step 9s steps(1) infinite; }
+      .float { animation: float 6s ease-in-out infinite; }
+      @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .cap.s2 { opacity: 1; } .arrow { opacity: .6; } }
     </style>
   </defs>
-  <rect width="560" height="300" rx="24" fill="#0d0a1a"/>
-  <g class="pad" filter="url(#sh)">
-    <path d="M150 70 H410 C470 70 505 110 515 170 L525 225 C530 255 495 272 470 250 L425 205 H135 L90 250 C65 272 30 255 35 225 L45 170 C55 110 90 70 150 70 Z" fill="url(#body)" stroke="#5b4f8f" stroke-width="2"/>
-    <!-- d-pad -->
-    <g transform="translate(150 140)" fill="#15112a">
-      <rect x="-12" y="-36" width="24" height="72" rx="5"/><rect x="-36" y="-12" width="72" height="24" rx="5"/>
-    </g>
-    <!-- start/select -->
-    <rect x="240" y="128" width="34" height="12" rx="6" fill="#15112a"/>
-    <rect x="286" y="128" width="34" height="12" rx="6" fill="#15112a"/>
-    <!-- face buttons -->
-    <g font-size="15" font-weight="800" fill="#fff" text-anchor="middle">
-      <g class="btn by"><circle cx="410" cy="112" r="20" fill="#f5c542"/><text x="410" y="118" fill="#3a2a00">Y</text></g>
-      <g class="btn bx"><circle cx="372" cy="150" r="20" fill="#4c8dff"/><text x="372" y="156">X</text></g>
-      <g class="btn bb"><circle cx="448" cy="150" r="20" fill="#e5484d"/><text x="448" y="156">B</text></g>
-      <g class="btn ba"><circle cx="410" cy="188" r="20" fill="#3fb950"/><text x="410" y="194">A</text></g>
-    </g>
-  </g>
+
+  <!-- panel -->
+  <rect width="760" height="420" rx="28" fill="url(#panel)"/>
+  <rect width="760" height="420" rx="28" fill="url(#grid)"/>
+  <ellipse cx="380" cy="250" rx="330" ry="150" fill="url(#halo)"/>
+  <rect x=".5" y=".5" width="759" height="419" rx="27.5" fill="none" stroke="#ffffff" stroke-opacity=".08"/>
+
   <!-- captions -->
-  <g font-size="20" font-weight="700" text-anchor="middle" fill="#f3efff">
-    <text class="cap ca" x="280" y="40">A — play the selected game</text>
-    <text class="cap cb" x="280" y="40">B — go back</text>
-    <text class="cap cx" x="280" y="40">X — continue where you left off</text>
-    <text class="cap cy" x="280" y="40">Y — add to favorites</text>
+  <g font-size="21" font-weight="700" fill="#f4f0ff">
+    <g class="cap s1"><rect x="230" y="26" width="300" height="46" rx="23" fill="#ffffff" fill-opacity=".07" stroke="#ffffff" stroke-opacity=".14"/><text x="380" y="56" text-anchor="middle">✚  D-pad — browse your library</text></g>
+    <g class="cap s2"><rect x="224" y="26" width="312" height="46" rx="23" fill="#3fb950" fill-opacity=".14" stroke="#3fb950" stroke-opacity=".55"/><circle cx="252" cy="49" r="13" fill="#3fb950"/><text x="252" y="55" font-size="14" text-anchor="middle" fill="#fff">A</text><text x="394" y="56" text-anchor="middle">play the selected game</text></g>
+    <g class="cap s3"><rect x="290" y="26" width="180" height="46" rx="23" fill="#e5484d" fill-opacity=".14" stroke="#e5484d" stroke-opacity=".55"/><circle cx="318" cy="49" r="13" fill="#e5484d"/><text x="318" y="55" font-size="14" text-anchor="middle" fill="#fff">B</text><text x="392" y="56" text-anchor="middle">go back</text></g>
+    <g class="cap s4"><rect x="210" y="26" width="340" height="46" rx="23" fill="#4c8dff" fill-opacity=".14" stroke="#4c8dff" stroke-opacity=".55"/><circle cx="238" cy="49" r="13" fill="#4c8dff"/><text x="238" y="55" font-size="14" text-anchor="middle" fill="#fff">X</text><text x="394" y="56" text-anchor="middle">continue where you left off</text></g>
+    <g class="cap s5"><rect x="250" y="26" width="260" height="46" rx="23" fill="#f5c542" fill-opacity=".14" stroke="#f5c542" stroke-opacity=".55"/><circle cx="278" cy="49" r="13" fill="#f5c542"/><text x="278" y="55" font-size="14" text-anchor="middle" fill="#3a2a00">Y</text><text x="394" y="56" text-anchor="middle">add to favorites</text></g>
+    <g class="cap s6"><rect x="240" y="26" width="280" height="46" rx="23" fill="#a78bfa" fill-opacity=".14" stroke="#a78bfa" stroke-opacity=".55"/><text x="380" y="56" text-anchor="middle">LB / RB — switch sections</text></g>
   </g>
-  <text x="280" y="285" font-size="13" fill="#a59ccc" text-anchor="middle">LB / RB switch sections · Select + Start pauses · RT / LT fast-forward &amp; rewind</text>
+
+  <g class="float">
+    <g filter="url(#drop)">
+      <!-- bumpers (behind the body) -->
+      <g class="bumper s6"><path d="M150 118 Q160 96 214 92 L262 92 Q276 92 278 106 L280 120 Z" fill="url(#bump)" stroke="#8b7fd6" stroke-opacity=".5"/><text x="222" y="113" font-size="13" font-weight="800" fill="#e4dcff" text-anchor="middle">LB</text></g>
+      <g class="bumper s6"><path d="M610 118 Q600 96 546 92 L498 92 Q484 92 482 106 L480 120 Z" fill="url(#bump)" stroke="#8b7fd6" stroke-opacity=".5"/><text x="538" y="113" font-size="13" font-weight="800" fill="#e4dcff" text-anchor="middle">RB</text></g>
+
+      <!-- body -->
+      <path d="M210 112 H550 C628 112 668 162 682 236 L694 300 C701 340 656 362 624 334 L566 282 H194 L136 334 C104 362 59 340 66 300 L78 236 C92 162 132 112 210 112 Z" fill="url(#body)"/>
+      <path d="M210 114 H550 C622 114 660 160 674 230" fill="none" stroke="url(#rim)" stroke-width="2.5"/>
+      <path d="M210 114 C140 114 100 160 86 230" fill="none" stroke="url(#rim)" stroke-width="2.5"/>
+    </g>
+
+    <!-- d-pad -->
+    <circle cx="214" cy="200" r="58" fill="url(#well)" stroke="#ffffff" stroke-opacity=".06"/>
+    <g fill="url(#dpad)" stroke="#6b5fb3" stroke-opacity=".6">
+      <path d="M200 156 h28 a4 4 0 0 1 4 4 v26 h26 a4 4 0 0 1 4 4 v20 a4 4 0 0 1 -4 4 h-26 v26 a4 4 0 0 1 -4 4 h-28 a4 4 0 0 1 -4 -4 v-26 h-26 a4 4 0 0 1 -4 -4 v-20 a4 4 0 0 1 4 -4 h26 v-26 a4 4 0 0 1 4 -4 z" transform="translate(0 0)"/>
+    </g>
+    <g fill="#c4b5fd" filter="url(#glow)">
+      <path class="arrow s1" d="M214 164 l9 11 h-18 z"/>
+      <path class="arrow s1 a2" d="M250 200 l-11 9 v-18 z"/>
+      <path class="arrow s1 a3" d="M214 236 l9 -11 h-18 z"/>
+      <path class="arrow s1 a4" d="M178 200 l11 9 v-18 z"/>
+    </g>
+
+    <!-- center: logo + select/start -->
+    <g transform="translate(380 168)">
+      <circle cx="0" cy="-12" r="6" fill="#4c8dff"/><circle cx="-12" cy="0" r="6" fill="#3fb950"/>
+      <circle cx="12" cy="0" r="6" fill="#e5484d"/><circle cx="0" cy="12" r="6" fill="#f5c542"/>
+    </g>
+    <rect x="322" y="214" width="42" height="13" rx="6.5" fill="#15102e" stroke="#ffffff" stroke-opacity=".1" transform="rotate(-20 343 220)"/>
+    <rect x="396" y="214" width="42" height="13" rx="6.5" fill="#15102e" stroke="#ffffff" stroke-opacity=".1" transform="rotate(-20 417 220)"/>
+    <text x="340" y="250" font-size="10" font-weight="700" fill="#9d92cf" text-anchor="middle" letter-spacing="1">SELECT</text>
+    <text x="418" y="250" font-size="10" font-weight="700" fill="#9d92cf" text-anchor="middle" letter-spacing="1">START</text>
+
+    <!-- face buttons -->
+    <circle cx="546" cy="200" r="70" fill="url(#well)" stroke="#ffffff" stroke-opacity=".06"/>
+    <g font-size="17" font-weight="800" text-anchor="middle">
+      <circle class="ring s5" cx="546" cy="152" r="22" fill="none" stroke="#f5c542" stroke-width="3"/>
+      <circle class="ring s4" cx="498" cy="200" r="22" fill="none" stroke="#4c8dff" stroke-width="3"/>
+      <circle class="ring s3" cx="594" cy="200" r="22" fill="none" stroke="#e5484d" stroke-width="3"/>
+      <circle class="ring s2" cx="546" cy="248" r="22" fill="none" stroke="#3fb950" stroke-width="3"/>
+      <g class="press s5"><circle cx="546" cy="155" r="22" fill="#8a6a12"/><circle cx="546" cy="152" r="22" fill="url(#gY)"/><text x="546" y="158" fill="#3a2a00">Y</text></g>
+      <g class="press s4"><circle cx="498" cy="203" r="22" fill="#1d4596"/><circle cx="498" cy="200" r="22" fill="url(#gX)"/><text x="498" y="206" fill="#fff">X</text></g>
+      <g class="press s3"><circle cx="594" cy="203" r="22" fill="#7d1a1e"/><circle cx="594" cy="200" r="22" fill="url(#gB)"/><text x="594" y="206" fill="#fff">B</text></g>
+      <g class="press s2"><circle cx="546" cy="251" r="22" fill="#14612a"/><circle cx="546" cy="248" r="22" fill="url(#gA)"/><text x="546" y="254" fill="#fff">A</text></g>
+    </g>
+  </g>
+
+  <!-- footer -->
+  <text x="380" y="392" font-size="14" fill="#a59ccc" text-anchor="middle">Select + Start pauses  ·  hold RT / LT to fast-forward &amp; rewind  ·  works with Xbox, PlayStation &amp; 8BitDo pads</text>
 </svg>

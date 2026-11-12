@@ -127,7 +127,7 @@ moderna para el núcleo de [Snes9x](https://github.com/snes9xgit/snes9x) centrad
 
 ## 🛋️ Hecho para el sofá
 
-<p align="center"><img src="docs/assets/controller.svg" alt="Mando animado" width="560"></p>
+<p align="center"><img src="docs/assets/controller.es.svg" alt="Mando animado" width="680"></p>
 
 | Acción | Mando | Teclado |
 |---|---|---|
