@@ -76,3 +76,25 @@ Los `.jma` siempre se abren en el Snes9x clásico.
 ## Formatos
 
 `.sfc .smc .fig .swc .bs .st .zip .jma` y ROMs sin extensión.
+
+## ROMs
+
+Este proyecto **no incluye ni descarga ROMs**. Usa solo copias de juegos que poseas legalmente.
+El `.gitignore` bloquea ROMs, partidas y portadas descargadas para que nunca se suban al repositorio.
+
+## Pruebas automáticas (desarrollo)
+
+Con `LAUNCHER_DEBUG=1` se registran los mensajes de la interfaz en la consola.
+`LAUNCHER_AUTOPLAY="<texto>"` abre el primer juego cuyo nombre contenga ese texto y
+`LAUNCHER_SHOTS=<carpeta>` guarda una captura de la ventana cada 4 s.
+
+## Licencias y créditos
+
+- Código del launcher: misma licencia que Snes9x (ver `LICENSE` en la raíz). **Sin uso comercial.**
+- Núcleo Snes9x en WebAssembly: [`@emulatorjs/core-snes9x`](https://www.npmjs.com/package/@emulatorjs/core-snes9x),
+  compilado desde el port `libretro/` de Snes9x.
+- [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) (GPL-3.0): cargador del núcleo en el navegador.
+  No se incluye en el repositorio; se instala con `npm install`.
+- [Electron](https://www.electronjs.org/) (MIT) y [electron-builder](https://www.electron.build/) (MIT).
+- Portadas: [libretro-thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails).
+  Se descargan bajo demanda a la carpeta del usuario; no se distribuyen.
