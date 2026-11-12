@@ -1,0 +1,53 @@
+{
+  "name": "snes9x-launcher",
+  "productName": "Snes9x Launcher",
+  "version": "1.0.0",
+  "description": "Lanzador moderno y animado para Snes9x con buscador de ROMs",
+  "author": "Snes9x Launcher",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "postinstall": "node build/copy-vendor.js",
+    "icon": "electron build/make-icon.js",
+    "dist": "node build/copy-vendor.js && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "@emulatorjs/core-snes9x": "4.2.3",
+    "@emulatorjs/emulatorjs": "4.2.3",
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "local.snes9x.launcher",
+    "productName": "Snes9x Launcher",
+    "asar": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "vendor/**/*",
+      "emulador/snes9x-x64.exe",
+      "emulador/LICENSE",
+      "emulador/readme-windows.txt",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Snes9x Launcher",
+      "artifactName": "Snes9x-Launcher-Setup-${version}.${ext}"
+    }
+  }
+}

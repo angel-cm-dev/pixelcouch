@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' blob: 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' blob:; img-src 'self' app: blob: data:; connect-src 'self' app: blob: data:; worker-src 'self' blob:; media-src 'self' blob:; font-src 'self' data:">
+  <title>Snes9x</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    #game { width: 100%; height: 100%; }
+    /* Ocultamos los extras de EmulatorJS: el launcher pone su propio menú. */
+    .ejs_menu_bar, .ejs_virtualGamepad_parent, .ejs_start_button, .ejs_context_menu { display: none !important; }
+    .ejs_parent { background: #000 !important; }
+    .ejs_canvas { image-rendering: pixelated; }
+    .ejs_loading_text { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+  <script src="player.js"></script>
+</body>
+</html>
