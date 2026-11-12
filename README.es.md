@@ -1,0 +1,228 @@
+<div align="center">
+
+<img src="docs/assets/banner.svg" alt="PixelCouch — el lanzador más bonito para Snes9x, listo para el sofá" width="100%">
+
+<br>
+
+[![Última versión](https://img.shields.io/github/v/release/angel-cm-dev/pixelcouch?style=for-the-badge&color=8b5cf6&label=versi%C3%B3n)](https://github.com/angel-cm-dev/pixelcouch/releases/latest)
+[![Descargas](https://img.shields.io/github/downloads/angel-cm-dev/pixelcouch/total?style=for-the-badge&color=ec4899&label=descargas)](https://github.com/angel-cm-dev/pixelcouch/releases)
+[![Estrellas](https://img.shields.io/github/stars/angel-cm-dev/pixelcouch?style=for-the-badge&color=f5c542&label=estrellas)](https://github.com/angel-cm-dev/pixelcouch/stargazers)
+[![Licencia: GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-3fb950?style=for-the-badge)](LICENSE)
+[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-4c8dff?style=for-the-badge&logo=windows)](https://github.com/angel-cm-dev/pixelcouch/releases/latest)
+
+**Convierte tu carpeta de ROMs de SNES en una biblioteca de juegos preciosa y juega desde el sofá.**
+
+[**⬇️ Descargar**](https://github.com/angel-cm-dev/pixelcouch/releases/latest) ·
+[Funciones](#-funciones) ·
+[Capturas](#-capturas) ·
+[Mando](#-hecho-para-el-sofá) ·
+[Compilar](#-compilar-desde-el-código) ·
+[Preguntas](#-preguntas-frecuentes) ·
+[🇬🇧 English](README.md)
+
+</div>
+
+<img src="docs/assets/divider.svg" width="100%" alt="">
+
+<p align="center">
+  <img src="docs/screenshots/library-es.png" alt="Biblioteca de PixelCouch con portadas, búsqueda, filtros y Seguir jugando" width="92%">
+</p>
+
+## ✨ ¿Por qué PixelCouch?
+
+Los emuladores clásicos emulan de maravilla, pero no ayudan a *explorar* tu colección. PixelCouch es una interfaz
+moderna para el núcleo de [Snes9x](https://github.com/snes9xgit/snes9x) centrada en todo lo que rodea al juego:
+
+- **Elige una carpeta y listo.** Aparecen todas tus ROMs, incluso las de nombres raros o sin extensión.
+- **Portadas reales, automáticas.** Se descargan solas; los hacks usan la portada del juego original.
+- **Sigue donde lo dejaste.** El panel *Seguir jugando* muestra una captura del momento exacto en que saliste.
+- **Modo sofá.** Conecta cualquier mando y toda la interfaz se convierte en el menú de una consola.
+- **Sin ventanas extra.** Los juegos corren *dentro* de PixelCouch, con su propio menú de pausa.
+
+<img src="docs/assets/divider.svg" width="100%" alt="">
+
+## 🚀 Funciones
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 📚 Biblioteca
+- Escaneo recursivo (`.sfc` `.smc` `.fig` `.swc` `.bs` `.zip` `.jma` y volcados sin extensión)
+- Títulos limpios: `(USA) [!] [T+Spa] (V1.1)` se convierten en etiquetas
+- Búsqueda instantánea, sin importar tildes
+- Favoritos, recientes y **filtros** (originales/hacks, región, subcarpeta)
+
+</td>
+<td width="50%" valign="top">
+
+### 🖼️ Portadas automáticas
+- Un clic descarga las portadas de [libretro-thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails)
+- Búsqueda flexible: `Breath of Fire 2` → *Breath of Fire II*
+- Prefiere la edición original frente a Virtual Console o betas
+- Puedes poner tus propias imágenes en `covers/`
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🎮 Juego integrado
+- Snes9x compilado a **WebAssembly**, dentro de la app
+- Menú de pausa propio (<kbd>Esc</kbd> o <kbd>Select</kbd>+<kbd>Start</kbd>)
+- **⏩ Avance rápido** y **⏪ rebobinar** (mantén <kbd>Espacio</kbd> / <kbd>Retroceso</kbd> o RT / LT)
+- Pantalla completa con <kbd>F11</kbd> y barra que se oculta sola
+
+</td>
+<td valign="top">
+
+### 💾 Partidas sin complicaciones
+- **4 ranuras por juego** con captura y fecha, más autoguardado al salir
+- La partida del juego (SRAM) se guarda cada 30 s y al salir
+- **Importa tus partidas del Snes9x clásico** automáticamente
+- Una partida vacía nunca puede sobrescribir tu progreso
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🛋️ Modo PC y Modo Mando
+- Ratón y teclado para el escritorio
+- Interfaz grande a pantalla completa para la TV, todo con el mando
+- Cambia solo en cuanto pulsas un botón
+
+</td>
+<td valign="top">
+
+### 🎨 Detalles
+- Tres temas: **Galaxia**, **Neón** y **Consola** (claro)
+- Fondo animado de estrellas pixeladas y microinteracciones suaves
+- Sonidos de interfaz sintetizados (se pueden desactivar)
+- **Español e inglés**, detectado automáticamente
+- Respeta *reducir movimiento*
+
+</td>
+</tr>
+</table>
+
+<img src="docs/assets/divider.svg" width="100%" alt="">
+
+## 📸 Capturas
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/controller-mode.png" alt="Modo Mando"><p align="center"><sub><b>Modo Mando</b> · tema Neón</sub></p></td>
+<td width="50%"><img src="docs/screenshots/pause-menu.png" alt="Menú de pausa"><p align="center"><sub><b>Menú de pausa</b> · chuleta de controles</sub></p></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/save-slots.png" alt="Ranuras de guardado"><p align="center"><sub><b>Ranuras</b> · con miniaturas</sub></p></td>
+<td><img src="docs/screenshots/settings.png" alt="Ajustes"><p align="center"><sub><b>Ajustes</b> · tema Consola</sub></p></td>
+</tr>
+</table>
+
+<sub>Las capturas usan la biblioteca de demostración con juegos ficticios y arte generado. PixelCouch no incluye juegos.</sub>
+
+<img src="docs/assets/divider.svg" width="100%" alt="">
+
+## 🛋️ Hecho para el sofá
+
+<p align="center"><img src="docs/assets/controller.svg" alt="Mando animado" width="560"></p>
+
+| Acción | Mando | Teclado |
+|---|---|---|
+| Moverse | Cruceta / palanca | Flechas |
+| Jugar | **A** | <kbd>Enter</kbd> / doble clic |
+| Atrás · quitar filtros | **B** | <kbd>Esc</kbd> |
+| Continuar el último juego | **X** | <kbd>C</kbd> |
+| Favorito | **Y** | <kbd>F</kbd> |
+| Cambiar de sección | **LB / RB** | — |
+| Ajustes | **Start** | — |
+| Pausa (en el juego) | **Select + Start** o Home | <kbd>Esc</kbd> |
+| Avance rápido / rebobinar (mantener) | **RT / LT** | <kbd>Espacio</kbd> / <kbd>Retroceso</kbd> |
+| Guardado / carga rápida | — | <kbd>F5</kbd> / <kbd>F8</kbd> |
+
+En el juego, los botones funcionan como un mando de SNES. Teclado: A = <kbd>Z</kbd>, B = <kbd>X</kbd>, X = <kbd>A</kbd>,
+Y = <kbd>S</kbd>, L/R = <kbd>Q</kbd>/<kbd>E</kbd>, Start = <kbd>Enter</kbd>, Select = <kbd>V</kbd>.
+Puedes cambiarlos en **Pausa → Cambiar controles**.
+
+<img src="docs/assets/divider.svg" width="100%" alt="">
+
+## ⚙️ Cómo funciona
+
+<p align="center"><img src="docs/assets/how-it-works.svg" alt="Tu carpeta de ROMs → PixelCouch → núcleo Snes9x en WebAssembly → tú jugando" width="100%"></p>
+
+PixelCouch es una app de [Electron](https://www.electronjs.org/). Las ROMs llegan al reproductor por un protocolo
+privado `app://` que solo expone archivos de la carpeta que elegiste. El núcleo libretro de Snes9x corre como WebAssembly,
+cargado por [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS), con toda su interfaz sustituida por la de PixelCouch.
+Funciona sin conexión; lo único que usa internet es la descarga opcional de portadas.
+
+## ⬇️ Instalar
+
+1. Descarga **`PixelCouch-Setup-x.y.z.exe`** desde la [última versión](https://github.com/angel-cm-dev/pixelcouch/releases/latest).
+2. Ejecútalo. Crea accesos directos en el Escritorio y en el menú Inicio.
+   El instalador aún no está firmado, así que Windows SmartScreen puede avisarte: pulsa **Más información → Ejecutar de todas formas**.
+3. Abre PixelCouch, elige la carpeta con **tus** ROMs y pulsa 🖼️ para descargar las portadas.
+
+> Tu configuración y tus partidas se guardan en `%APPDATA%\PixelCouch`.
+
+## 🛠️ Compilar desde el código
+
+Necesitas [Node.js](https://nodejs.org/) 18+ en Windows.
+
+```bash
+git clone https://github.com/angel-cm-dev/pixelcouch.git
+cd pixelcouch
+npm install        # también copia el núcleo de Snes9x (~4 MB) a vendor/
+npm start          # modo desarrollo
+npm run dist       # crea el instalador de Windows en dist/
+```
+
+Opcional: para usar **Ajustes → Dónde jugar → Snes9x clásico**, descarga `snes9x-*-win32-x64.zip` de las
+[versiones de Snes9x](https://github.com/snes9xgit/snes9x/releases) y extrae `snes9x-x64.exe` en `emulator/`.
+
+## 🗺️ Hoja de ruta
+
+- [x] Snes9x integrado (WebAssembly) con pausa, ranuras, rebobinar y avance rápido
+- [x] Portadas automáticas, filtros y Seguir jugando
+- [x] Modo Mando, temas, español e inglés
+- [ ] Versiones para macOS y Linux
+- [ ] Filtros CRT / líneas de escaneo
+- [ ] Ajustes por juego y explorador de trucos
+- [ ] Más idiomas (¡se agradecen! es un solo archivo: [`renderer/i18n.js`](renderer/i18n.js))
+- [ ] Otros núcleos (NES, Game Boy, Genesis…)
+
+¿Tienes una idea? [Abre un issue](https://github.com/angel-cm-dev/pixelcouch/issues/new/choose). ⭐ **Darle una estrella ayuda a que más gente lo encuentre.**
+
+## ❓ Preguntas frecuentes
+
+<details>
+<summary><b>¿PixelCouch incluye juegos?</b></summary>
+
+No. PixelCouch **no incluye ROMs** ni las descarga. Usa solo copias de juegos que tengas. El `.gitignore` del
+repositorio bloquea ROMs, partidas y portadas para que nunca se suban por accidente.
+</details>
+
+<details>
+<summary><b>¿Funcionan mis partidas del Snes9x clásico?</b></summary>
+
+Sí. La primera vez que abres un juego, PixelCouch busca el `.srm` junto a la ROM o en la carpeta `Saves` de Snes9x y lo importa tal cual.
+</details>
+
+<details>
+<summary><b>¿Es un proyecto oficial de Snes9x?</b></summary>
+
+No. PixelCouch es una interfaz independiente hecha por fans que usa el núcleo de Snes9x. Todo el mérito de la emulación es del equipo de Snes9x.
+</details>
+
+## ⚖️ Licencia y créditos
+
+- Código de **PixelCouch**: [GPL-3.0-or-later](LICENSE).
+- **Snes9x** (núcleo y el `snes9x-x64.exe` clásico opcional): © equipo de Snes9x, bajo la
+  [licencia de Snes9x](https://github.com/snes9xgit/snes9x/blob/master/LICENSE), que prohíbe el uso comercial. PixelCouch es gratuito y sin fines comerciales.
+- **EmulatorJS** (GPL-3.0) carga el núcleo WebAssembly.
+- Las **portadas** se descargan bajo demanda de [libretro-thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails) y no se distribuyen con PixelCouch.
+
+*SNES y Super Nintendo son marcas de Nintendo. PixelCouch no está afiliado ni respaldado por Nintendo ni por el equipo de Snes9x.*
+
+<div align="center"><br><b>Si PixelCouch hizo tu sofá un poco más cómodo, regálale una ⭐</b></div>

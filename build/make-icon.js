@@ -1,5 +1,5 @@
-// Genera build/icon.png (512x512) a partir de build/icon.svg usando Electron.
-// Uso: npx electron build/make-icon.js
+// Renders build/icon.png (512x512) from build/icon.svg using Electron.
+// Usage: npm run icon
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs');
 const path = require('path');
@@ -13,6 +13,6 @@ app.whenReady().then(async () => {
   await new Promise((r) => setTimeout(r, 300));
   const img = await win.webContents.capturePage({ x: 0, y: 0, width: size, height: size });
   fs.writeFileSync(path.join(__dirname, 'icon.png'), img.resize({ width: size, height: size }).toPNG());
-  console.log('icon.png generado');
+  console.log('icon.png created');
   app.quit();
 });

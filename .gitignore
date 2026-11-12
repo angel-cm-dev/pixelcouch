@@ -1,12 +1,13 @@
-# Dependencias y archivos generados
+# Dependencies and generated files
 node_modules/
 vendor/
 dist/
 
-# Emulador clásico descargado (y sus partidas/configuración)
+# Classic Snes9x binary (downloaded separately, see README) and its saves/config
+emulator/
 emulador/
 
-# Nunca subir ROMs, partidas ni portadas descargadas
+# Never commit ROMs, saves or downloaded box art
 *.sfc
 *.smc
 *.fig
@@ -23,3 +24,9 @@ emulador/
 covers/
 portadas/
 boxart/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

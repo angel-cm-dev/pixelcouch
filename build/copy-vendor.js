@@ -1,6 +1,6 @@
-// Copia a vendor/ solo los archivos del núcleo Snes9x (WebAssembly) y de EmulatorJS que usa el launcher.
-// Así la app no depende de node_modules (que pesa ~300 MB con herramientas que no se usan).
-// Se ejecuta solo tras "npm install" (postinstall).
+// Copies into vendor/ only the Snes9x WebAssembly core and EmulatorJS files PixelCouch uses,
+// so the app does not ship node_modules (~300 MB of unused tooling).
+// Runs automatically after "npm install" (postinstall).
 const fs = require('fs');
 const path = require('path');
 
@@ -22,7 +22,7 @@ const copies = [
 ];
 
 if (!fs.existsSync(nm)) {
-  console.error('Falta node_modules/@emulatorjs. Ejecuta "npm install" primero.');
+  console.error('Missing node_modules/@emulatorjs. Run "npm install" first.');
   process.exit(1);
 }
 fs.rmSync(out, { recursive: true, force: true });
@@ -32,4 +32,4 @@ for (const [from, to] of copies) {
   fs.mkdirSync(path.dirname(dst), { recursive: true });
   fs.cpSync(src, dst, { recursive: true });
 }
-console.log('vendor/ listo');
+console.log('vendor/ ready');

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 300" width="560" height="300" role="img" aria-label="Animated controller: A plays, B goes back, X continues, Y adds a favorite">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3160"/><stop offset="1" stop-color="#211a3d"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity=".45"/>
+    </filter>
+    <style>
+      text { font-family: 'Segoe UI', Helvetica, Arial, sans-serif; }
+      .btn { transform-box: fill-box; transform-origin: center; animation: press 4s ease-in-out infinite; }
+      .ba { animation-delay: 0s; } .bb { animation-delay: 1s; } .bx { animation-delay: 2s; } .by { animation-delay: 3s; }
+      @keyframes press { 0%, 20%, 100% { transform: scale(1); filter: none; } 6% { transform: scale(.82); filter: brightness(1.5); } }
+      .cap { opacity: 0; animation: cap 4s ease-in-out infinite; }
+      .ca { animation-delay: 0s; } .cb { animation-delay: 1s; } .cx { animation-delay: 2s; } .cy { animation-delay: 3s; }
+      @keyframes cap { 0%, 25%, 100% { opacity: 0; transform: translateY(6px); } 4%, 20% { opacity: 1; transform: none; } }
+      .pad { animation: bob 5s ease-in-out infinite; }
+      @keyframes bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-6px) rotate(-1deg); } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .cap.ca { opacity: 1; } }
+    </style>
+  </defs>
+  <rect width="560" height="300" rx="24" fill="#0d0a1a"/>
+  <g class="pad" filter="url(#sh)">
+    <path d="M150 70 H410 C470 70 505 110 515 170 L525 225 C530 255 495 272 470 250 L425 205 H135 L90 250 C65 272 30 255 35 225 L45 170 C55 110 90 70 150 70 Z" fill="url(#body)" stroke="#5b4f8f" stroke-width="2"/>
+    <!-- d-pad -->
+    <g transform="translate(150 140)" fill="#15112a">
+      <rect x="-12" y="-36" width="24" height="72" rx="5"/><rect x="-36" y="-12" width="72" height="24" rx="5"/>
+    </g>
+    <!-- start/select -->
+    <rect x="240" y="128" width="34" height="12" rx="6" fill="#15112a"/>
+    <rect x="286" y="128" width="34" height="12" rx="6" fill="#15112a"/>
+    <!-- face buttons -->
+    <g font-size="15" font-weight="800" fill="#fff" text-anchor="middle">
+      <g class="btn by"><circle cx="410" cy="112" r="20" fill="#f5c542"/><text x="410" y="118" fill="#3a2a00">Y</text></g>
+      <g class="btn bx"><circle cx="372" cy="150" r="20" fill="#4c8dff"/><text x="372" y="156">X</text></g>
+      <g class="btn bb"><circle cx="448" cy="150" r="20" fill="#e5484d"/><text x="448" y="156">B</text></g>
+      <g class="btn ba"><circle cx="410" cy="188" r="20" fill="#3fb950"/><text x="410" y="194">A</text></g>
+    </g>
+  </g>
+  <!-- captions -->
+  <g font-size="20" font-weight="700" text-anchor="middle" fill="#f3efff">
+    <text class="cap ca" x="280" y="40">A — play the selected game</text>
+    <text class="cap cb" x="280" y="40">B — go back</text>
+    <text class="cap cx" x="280" y="40">X — continue where you left off</text>
+    <text class="cap cy" x="280" y="40">Y — add to favorites</text>
+  </g>
+  <text x="280" y="285" font-size="13" fill="#a59ccc" text-anchor="middle">LB / RB switch sections · Select + Start pauses · RT / LT fast-forward &amp; rewind</text>
+</svg>

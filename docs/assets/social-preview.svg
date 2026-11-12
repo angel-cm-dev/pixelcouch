@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d0a1a"/><stop offset=".55" stop-color="#1a1035"/><stop offset="1" stop-color="#2a0f3a"/>
+    </linearGradient>
+    <radialGradient id="a"><stop offset="0" stop-color="#7c3aed" stop-opacity=".8"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></radialGradient>
+    <radialGradient id="b"><stop offset="0" stop-color="#db2777" stop-opacity=".6"/><stop offset="1" stop-color="#db2777" stop-opacity="0"/></radialGradient>
+    <linearGradient id="w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c4b5fd"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#f0abfc"/></linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#fff" stroke-opacity=".05"/></pattern>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#grid)"/>
+  <circle cx="240" cy="120" r="360" fill="url(#a)"/>
+  <circle cx="1100" cy="560" r="380" fill="url(#b)"/>
+  <g filter="url(#glow)" transform="translate(640 210)">
+    <circle cx="0" cy="-62" r="34" fill="#4c8dff"/><circle cx="-62" cy="0" r="34" fill="#3fb950"/>
+    <circle cx="62" cy="0" r="34" fill="#e5484d"/><circle cx="0" cy="62" r="34" fill="#f5c542"/>
+  </g>
+  <g font-family="'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">
+    <text x="640" y="420" font-size="110" font-weight="800" letter-spacing="-4" fill="url(#w)">PixelCouch</text>
+    <text x="640" y="476" font-size="32" fill="#d6cdfa">The gorgeous, couch-ready launcher for Snes9x</text>
+    <text x="640" y="548" font-size="22" fill="#a59ccc">Box art · Save slots · Rewind · Controller mode · English &amp; Español</text>
+  </g>
+</svg>

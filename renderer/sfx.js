@@ -1,4 +1,4 @@
-// Sonidos suaves de la interfaz, sintetizados con Web Audio (sin archivos).
+// Subtle UI sounds, synthesised with Web Audio (no audio files).
 window.sfx = (() => {
   let ctx = null;
   let enabled = true;
@@ -10,7 +10,7 @@ window.sfx = (() => {
     return ctx;
   }
 
-  // Una nota corta con envolvente suave.
+  // A short note with a soft envelope.
   function tone(freq, { at = 0, dur = 0.08, type = 'sine', vol = 0.05, slide = 0 } = {}) {
     const a = audio();
     const t = a.currentTime + at;
@@ -44,7 +44,7 @@ window.sfx = (() => {
     play(name) {
       if (!enabled || !sounds[name]) return;
       const now = performance.now();
-      if (name === 'move' && now - last < 40) return; // evita ráfagas al mantener una tecla
+      if (name === 'move' && now - last < 40) return; // avoid bursts while a key is held
       last = now;
       try { sounds[name](); } catch {}
     },

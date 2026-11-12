@@ -1,15 +1,36 @@
 {
-  "name": "snes9x-launcher",
-  "productName": "Snes9x Launcher",
+  "name": "pixelcouch",
+  "productName": "PixelCouch",
   "version": "1.0.0",
-  "description": "Lanzador moderno y animado para Snes9x con buscador de ROMs",
-  "author": "Snes9x Launcher",
+  "description": "A gorgeous, couch-ready launcher for Snes9x: box art, save slots, rewind and full controller support.",
+  "author": "angel-cm-dev",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/angel-cm-dev/pixelcouch#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/angel-cm-dev/pixelcouch.git"
+  },
+  "bugs": {
+    "url": "https://github.com/angel-cm-dev/pixelcouch/issues"
+  },
+  "keywords": [
+    "snes9x",
+    "snes",
+    "emulator",
+    "frontend",
+    "launcher",
+    "retro-gaming",
+    "gamepad",
+    "electron",
+    "webassembly"
+  ],
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
     "postinstall": "node build/copy-vendor.js",
     "icon": "electron build/make-icon.js",
+    "screenshots": "electron build/screenshots.js",
     "dist": "node build/copy-vendor.js && electron-builder --win nsis"
   },
   "devDependencies": {
@@ -19,8 +40,8 @@
     "electron-builder": "25.1.8"
   },
   "build": {
-    "appId": "local.snes9x.launcher",
-    "productName": "Snes9x Launcher",
+    "appId": "io.github.angel-cm-dev.pixelcouch",
+    "productName": "PixelCouch",
     "asar": false,
     "directories": {
       "output": "dist",
@@ -31,9 +52,10 @@
       "preload.js",
       "renderer/**/*",
       "vendor/**/*",
-      "emulador/snes9x-x64.exe",
-      "emulador/LICENSE",
-      "emulador/readme-windows.txt",
+      "emulator/snes9x-x64.exe",
+      "emulator/LICENSE",
+      "emulator/readme-windows.txt",
+      "LICENSE",
       "package.json"
     ],
     "win": {
@@ -46,8 +68,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Snes9x Launcher",
-      "artifactName": "Snes9x-Launcher-Setup-${version}.${ext}"
+      "shortcutName": "PixelCouch",
+      "artifactName": "PixelCouch-Setup-${version}.${ext}"
     }
   }
 }

@@ -1,11 +1,11 @@
-// Lector de mandos (Gamepad API, distribución "estándar" tipo Xbox).
-// Convierte botones y la palanca izquierda en acciones con repetición al mantener.
+// Gamepad reader (Gamepad API, "standard" Xbox-style mapping).
+// Turns buttons and the left stick into actions, with auto-repeat while held.
 window.pad = (() => {
   const B = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, SELECT: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15, HOME: 16 };
   const REPEAT_DELAY = 380;
   const REPEAT_RATE = 110;
   const handlers = new Set();
-  const held = new Map(); // nombre → { since, last }
+  const held = new Map(); // name → { since, last }
   let running = false;
 
   const pressed = (gp, i) => !!gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5);
@@ -65,7 +65,7 @@ window.pad = (() => {
   window.addEventListener('gamepaddisconnected', () => {
     for (const h of handlers) h({ type: 'disconnected', name: '', state: {} });
   });
-  // Algunos mandos ya estaban conectados al abrir la app.
+  // Some controllers were already connected when the app opened.
   setTimeout(() => { if (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)) start(); }, 500);
 
   return {

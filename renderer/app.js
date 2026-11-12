@@ -1,9 +1,9 @@
-// Interfaz del lanzador: biblioteca, búsqueda, filtros, portadas, "Seguir jugando",
-// reproductor integrado con ranuras de guardado, avance rápido/rebobinar, modos PC/Mando y sonidos.
+// PixelCouch UI: library, search, filters, box art, "Continue playing",
+// embedded player with save slots, fast-forward/rewind, PC/Controller modes and sounds.
 (() => {
   'use strict';
 
-  // Si se abre fuera de Electron (solo para previsualizar el diseño) usamos datos de ejemplo.
+  // Outside Electron (design preview / screenshots) we use demo data.
   const api = window.launcher || demoApi();
   const sfx = window.sfx || { play() {}, setEnabled() {} };
   const pad = window.pad || { on() {}, isHeld: () => false };
@@ -26,11 +26,11 @@
   };
 
   const VIEWS = ['all', 'fav', 'recent'];
-  const VIEW_TITLES = { all: 'Todos los juegos', fav: 'Favoritos', recent: 'Jugados recientemente' };
+  const t = (k, v) => window.i18n.t(k, v);
   const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
   const STAR_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
 
-  // ---------- Utilidades ----------
+  // ---------- Utilities ----------
   const normalize = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const store = {
@@ -58,23 +58,25 @@
 
   function timeAgo(ms) {
     const s = Math.round((Date.now() - ms) / 1000);
-    if (s < 60) return 'hace un momento';
+    if (s < 60) return t('time.now');
     const m = Math.round(s / 60);
-    if (m < 60) return `hace ${m} min`;
+    if (m < 60) return t('time.min', { n: m });
     const h = Math.round(m / 60);
-    if (h < 24) return `hace ${h} h`;
+    if (h < 24) return t('time.hour', { n: h });
     const d = Math.round(h / 24);
-    return d === 1 ? 'ayer' : `hace ${d} días`;
+    return d === 1 ? t('time.yesterday') : t('time.days', { n: d });
   }
 
-  const fmtDate = (ms) => new Date(ms).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const fmtDate = (ms) => new Date(ms).toLocaleString(window.i18n.locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
   // ROMs y portadas se sirven por el protocolo interno app://rom/ (solo dentro de la carpeta elegida).
   const romUrl = (p) => 'app://rom/' + encodeURIComponent(p);
   const coverSrc = (g) => (window.launcher ? romUrl(g.cover) : g.cover);
 
   function blobUrl(bytes) {
-    return bytes && bytes.length ? URL.createObjectURL(new Blob([bytes], { type: 'image/png' })) : '';
+    if (!bytes || !bytes.length) return '';
+    const type = bytes[0] === 0x3c ? 'image/svg+xml' : 'image/png'; // "<" = SVG (demo data)
+    return URL.createObjectURL(new Blob([bytes], { type }));
   }
 
   function toast(message, type = '') {
@@ -88,11 +90,11 @@
 
   const gameByPath = (p) => state.games.find((g) => g.path === p);
 
-  // ---------- Datos ----------
+  // ---------- Data ----------
   async function loadGames({ quiet = false } = {}) {
     const res = await api.scanRoms();
     state.games = res.games || [];
-    if (!quiet) toast(state.games.length ? `${state.games.length} juegos encontrados` : 'No encontré juegos en esa carpeta');
+    if (!quiet) toast(state.games.length ? t('toast.found', { n: state.games.length }) : t('toast.noneFound'));
     fillFilterOptions();
     render();
     renderHero();
@@ -105,11 +107,13 @@
     html.dataset.theme = config.theme || 'galaxia';
     html.dataset.ui = config.uiMode || 'pc';
     sfx.setEnabled(config.sounds !== false);
+    window.i18n.set(config.lang || 'auto');
+    $$('.seg-lang').forEach((s) => s.setAttribute('aria-checked', String(s.dataset.lang === (config.lang || 'auto'))));
     const folder = config.romFolder || '';
-    els.folderName.textContent = folder ? folder.split(/[\\/]/).filter(Boolean).pop() : 'Carpeta';
-    els.folderName.parentElement.title = folder || 'Cambiar carpeta de juegos';
-    $('#set-folder').textContent = folder || 'Sin elegir';
-    $('#set-emu').textContent = config.emulatorPath || 'No encontrado';
+    els.folderName.textContent = folder ? folder.split(/[\\/]/).filter(Boolean).pop() : t('top.folderName');
+    els.folderName.parentElement.title = folder || t('top.folder');
+    $('#set-folder').textContent = folder || t('settings.notSet');
+    $('#set-emu').textContent = config.emulatorPath || t('settings.notFound');
     $('#set-fullscreen').checked = !!config.fullscreen;
     $('#set-hidemenu').checked = !!config.hideMenu;
     $('#set-sounds').checked = config.sounds !== false;
@@ -120,14 +124,15 @@
     $('#row-emu').hidden = mode !== 'externo';
     els.emuWarning.hidden = !!config.emulatorPath || mode === 'integrado';
     $$('.theme-chip').forEach((chip) => chip.setAttribute('aria-checked', String(chip.dataset.theme === config.theme)));
+    if (state.games.length) { fillFilterOptions(); render(); renderHero(); updateCoversBanner(); }
   }
 
-  // ---------- Filtros ----------
+  // ---------- Filters ----------
   function fillFilterOptions() {
     const regions = [...new Set(state.games.map((g) => g.region).filter(Boolean))].sort();
-    const folders = [...new Set(state.games.map((g) => g.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+    const folders = [...new Set(state.games.map((g) => g.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b, window.i18n.locale()));
     const fill = (sel, values, current) => {
-      sel.replaceChildren(new Option('Todas', ''), ...values.map((v) => new Option(v, v)));
+      sel.replaceChildren(new Option(t('filters.any'), ''), ...values.map((v) => new Option(v, v)));
       sel.value = values.includes(current) ? current : '';
     };
     fill(els.regionSel, regions, state.region);
@@ -146,7 +151,7 @@
     render();
   }
 
-  // ---------- Render de la biblioteca ----------
+  // ---------- Library rendering ----------
   function currentList() {
     const favs = new Set(state.config.favorites);
     let list = state.games;
@@ -160,7 +165,7 @@
       const terms = normalize(state.query).split(/\s+/).filter(Boolean);
       list = list.filter((g) => {
         const hay = normalize(`${g.title} ${g.file} ${g.region} ${g.folder} ${g.hack ? 'hack' : ''}`);
-        return terms.every((t) => hay.includes(t));
+        return terms.every((term) => hay.includes(term));
       });
     }
     return list;
@@ -180,10 +185,10 @@
     updateCounts();
     $('#filters-clear').hidden = !filtersActive();
 
-    els.viewTitle.textContent = VIEW_TITLES[state.view];
+    els.viewTitle.textContent = t(`view.${state.view}`);
     els.viewSub.textContent = state.query
-      ? `${list.length} resultado${list.length === 1 ? '' : 's'} para “${state.query}”`
-      : `${list.length} juego${list.length === 1 ? '' : 's'}`;
+      ? t(list.length === 1 ? 'count.result' : 'count.results', { n: list.length, q: state.query })
+      : (list.length === 1 ? t('count.game') : t('count.games', { n: list.length }));
 
     const favs = new Set(state.config.favorites);
     const frag = document.createDocumentFragment();
@@ -226,15 +231,15 @@
 
     const fav = document.createElement('button');
     fav.className = 'fav' + (isFav ? ' on' : '');
-    fav.title = 'Favorito (F)';
-    fav.setAttribute('aria-label', `Marcar ${g.title} como favorito`);
+    fav.title = t('card.fav');
+    fav.setAttribute('aria-label', t('card.favAria', { t: g.title }));
     fav.innerHTML = STAR_ICON;
     fav.addEventListener('click', (e) => { e.stopPropagation(); toggleFavorite(g, fav); });
 
     const play = document.createElement('button');
     play.className = 'play';
-    play.title = 'Jugar (Enter)';
-    play.setAttribute('aria-label', `Jugar ${g.title}`);
+    play.title = t('card.play');
+    play.setAttribute('aria-label', t('card.playAria', { t: g.title }));
     play.innerHTML = PLAY_ICON;
     play.addEventListener('click', (e) => { e.stopPropagation(); launch(g); });
     cover.append(fav, play);
@@ -248,10 +253,10 @@
     tags.className = 'tags';
     for (const [text, cls] of [[g.hack ? 'HACK' : '', 'hack'], [g.region, 'region'], [g.ext, ''], [formatSize(g.size), '']]) {
       if (!text) continue;
-      const t = document.createElement('span');
-      t.className = `tag ${cls}`;
-      t.textContent = text;
-      tags.appendChild(t);
+      const tag = document.createElement('span');
+      tag.className = `tag ${cls}`;
+      tag.textContent = text;
+      tags.appendChild(tag);
     }
     meta.append(title, tags);
     card.append(cover, meta);
@@ -263,21 +268,21 @@
   function renderEmpty() {
     els.emptyAction.hidden = true;
     if (state.query || filtersActive()) {
-      els.emptyTitle.textContent = 'Nada coincide';
-      els.emptyText.textContent = 'Prueba con otra palabra o quita los filtros.';
-      els.emptyAction.textContent = 'Borrar búsqueda y filtros';
+      els.emptyTitle.textContent = t('empty.noMatch');
+      els.emptyText.textContent = t('empty.noMatchText');
+      els.emptyAction.textContent = t('empty.clearAll');
       els.emptyAction.onclick = () => { els.search.value = ''; state.query = ''; clearFilters(); };
       els.emptyAction.hidden = false;
     } else if (state.view === 'fav') {
-      els.emptyTitle.textContent = 'Aún no tienes favoritos';
-      els.emptyText.textContent = 'Pulsa la estrella de un juego, la tecla F o el botón Y del mando.';
+      els.emptyTitle.textContent = t('empty.noFav');
+      els.emptyText.textContent = t('empty.noFavText');
     } else if (state.view === 'recent') {
-      els.emptyTitle.textContent = 'Todavía no has jugado nada';
-      els.emptyText.textContent = 'Los juegos que abras aparecerán aquí.';
+      els.emptyTitle.textContent = t('empty.noRecent');
+      els.emptyText.textContent = t('empty.noRecentText');
     } else {
-      els.emptyTitle.textContent = 'No encontré juegos en esta carpeta';
-      els.emptyText.textContent = 'Asegúrate de que tus ROMs (.sfc, .smc, .zip…) estén en la carpeta elegida o en sus subcarpetas.';
-      els.emptyAction.textContent = 'Elegir otra carpeta';
+      els.emptyTitle.textContent = t('empty.noGames');
+      els.emptyText.textContent = t('empty.noGamesText');
+      els.emptyAction.textContent = t('empty.otherFolder');
       els.emptyAction.onclick = pickFolder;
       els.emptyAction.hidden = false;
     }
@@ -294,7 +299,7 @@
     if (!card) return;
     card.classList.add('selected');
     if (!scroll) return;
-    // En la primera fila subimos del todo para que se vea "Seguir jugando".
+    // On the first row scroll to the top so "Continue playing" is visible.
     if (state.selected < columns()) els.scroller.scrollTo({ top: 0, behavior: 'smooth' });
     else card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
@@ -325,7 +330,7 @@
     els.scroller.scrollTop = 0;
   }
 
-  // ---------- Seguir jugando ----------
+  // ---------- Continue playing ----------
   let heroGame = null;
   let heroUrl = '';
 
@@ -337,7 +342,7 @@
     $('#hero-title').textContent = g.title;
     const slots = await api.listSlots(g.id);
     const auto = slots.find((s) => s.slot === 'auto');
-    $('#hero-meta').textContent = auto?.exists ? `Lo dejaste ${timeAgo(auto.time)}` : 'Jugado recientemente';
+    $('#hero-meta').textContent = auto?.exists ? t('hero.leftAt', { when: timeAgo(auto.time) }) : t('hero.recent');
     $('#hero-continue').dataset.resume = auto?.exists ? '1' : '';
     if (heroUrl) URL.revokeObjectURL(heroUrl);
     heroUrl = blobUrl(await api.readData('shots', `${g.id}-auto`));
@@ -362,12 +367,12 @@
     launch(heroGame, { resume: !fromStart && !!$('#hero-continue').dataset.resume });
   }
 
-  // ---------- Portadas ----------
+  // ---------- Box art ----------
   function updateCoversBanner() {
     const missing = state.games.filter((g) => !g.cover).length;
     const dismissed = store.get('coversDismissed') === String(state.games.length);
     els.coversBanner.hidden = !window.launcher || missing < Math.max(3, state.games.length * 0.25) || dismissed || coversBusy;
-    $('#covers-text').textContent = `${missing} juegos no tienen portada. ¿Las descargo automáticamente?`;
+    if (!coversBusy) $('#covers-text').textContent = t('covers.ask', { n: missing });
   }
 
   let coversBusy = false;
@@ -377,33 +382,33 @@
     els.coversBanner.hidden = false;
     $('#covers-go').hidden = true;
     $('#covers-progress').hidden = false;
-    $('#covers-text').textContent = 'Buscando portadas…';
+    $('#covers-text').textContent = t('covers.searching');
     sfx.play('select');
     const res = await api.fetchCovers();
     coversBusy = false;
     $('#covers-go').hidden = false;
     $('#covers-progress').hidden = true;
     if (!res.ok) {
-      toast(res.reason === 'network' ? 'No pude conectar con el servidor de portadas. Revisa tu internet.' : 'Ya estoy buscando portadas', 'error');
+      toast(res.reason === 'network' ? t('covers.network') : t('covers.busy'), 'error');
       updateCoversBanner();
       return;
     }
     store.set('coversDismissed', String(state.games.length));
     els.coversBanner.hidden = true;
-    toast(res.total ? `🖼️ ${res.found} portadas nuevas (${res.missing} sin encontrar)` : 'Todos tus juegos ya tienen portada');
+    toast(res.total ? t('covers.done', { found: res.found, missing: res.missing }) : t('covers.none'));
     await loadGames({ quiet: true });
   }
 
   api.onCoversProgress?.((p) => {
     const bar = $('#covers-progress i');
-    if (p.phase === 'index') $('#covers-text').textContent = 'Descargando la lista de portadas…';
+    if (p.phase === 'index') $('#covers-text').textContent = t('covers.index');
     else {
-      $('#covers-text').textContent = `Descargando portadas… ${p.done} de ${p.total} (${p.found} encontradas)`;
+      $('#covers-text').textContent = t('covers.progress', p);
       bar.style.width = `${Math.round((p.done / p.total) * 100)}%`;
     }
   });
 
-  // ---------- Acciones ----------
+  // ---------- Actions ----------
   async function toggleFavorite(game, button) {
     const favs = new Set(state.config.favorites);
     const on = !favs.has(game.path);
@@ -416,7 +421,7 @@
       void button.offsetWidth;
       button.classList.add('pop');
     }
-    toast(on ? `★ ${game.title} añadido a favoritos` : `${game.title} quitado de favoritos`);
+    toast(t(on ? 'toast.favOn' : 'toast.favOff', { t: game.title }));
     if (state.view === 'fav') render(); else updateCounts();
   }
 
@@ -434,14 +439,14 @@
 
   function launch(game, opts = {}) {
     sfx.play('launch');
-    // .jma no lo soporta el núcleo web: se abre siempre en el Snes9x clásico.
+    // The web core cannot read .jma: always open it in classic Snes9x.
     const external = state.config.playMode === 'externo' || game.ext === 'JMA';
     return external ? launchExternal(game) : player.open(game, opts);
   }
 
   async function launchExternal(game) {
     if (!state.config.emulatorPath) {
-      toast('Primero indícame dónde está snes9x.exe', 'error');
+      toast(t('toast.needEmu'), 'error');
       return pickEmulator();
     }
     showLaunching(game.title);
@@ -451,10 +456,10 @@
     hideLaunching();
     if (!res.ok) {
       const msg = {
-        'no-emulator': 'No encuentro snes9x.exe. Revísalo en Ajustes.',
-        'no-rom': 'Ese archivo ya no está en la carpeta. Vuelve a buscar los juegos.',
-        spawn: 'Snes9x no pudo abrirse: ' + (res.message || ''),
-      }[res.reason] || 'No se pudo abrir el juego.';
+        'no-emulator': t('toast.errNoEmu'),
+        'no-rom': t('toast.errNoRom'),
+        spawn: t('toast.errSpawn', { m: res.message || '' }),
+      }[res.reason] || t('toast.errGeneric');
       toast(msg, 'error');
       return;
     }
@@ -475,7 +480,7 @@
     const config = await api.pickEmulator();
     if (!config) return;
     applyConfig(config);
-    toast('Emulador listo ✔');
+    toast(t('toast.emuReady'));
   }
 
   function showApp() {
@@ -487,7 +492,7 @@
     if (state.config.uiMode === mode) return;
     applyConfig(await api.setConfig({ uiMode: mode }));
     api.toggleFullscreen(mode === 'mando');
-    if (!silent) toast(mode === 'mando' ? '🎮 Modo Mando: usa tu mando para todo' : '🖥️ Modo PC: ratón y teclado');
+    if (!silent) toast(t(mode === 'mando' ? 'toast.modePad' : 'toast.modePc'));
     sfx.play('select');
     requestAnimationFrame(() => highlight(true));
   }
@@ -503,7 +508,7 @@
     sfx.play('close');
   }
 
-  // Navegación de Ajustes con mando: recorre los controles en orden.
+  // Controller navigation in Settings: walks the controls in order.
   let settingsFocus = 0;
   function settingsControls() {
     return $$('#settings button, #settings input[type=checkbox]').filter((el) => !el.closest('[hidden]'));
@@ -517,7 +522,7 @@
     el.focus();
   }
 
-  // ---------- Reproductor integrado ----------
+  // ---------- Embedded player ----------
   const player = (() => {
     const root = $('#player');
     const stage = $('#player-stage');
@@ -531,13 +536,13 @@
     let started = false;
     let idleTimer = null;
     let focusIndex = 0;
-    let lastShot = null; // captura tomada justo antes de pausar
+    let lastShot = null; // screenshot taken right before pausing
     let slotMode = 'save';
     let slotButtons = [];
     let slotFocus = 0;
     let slotUrls = [];
     let speedMode = '';
-    let sramReady = false; // no aceptamos guardados del juego hasta haber cargado la partida real
+    let sramReady = false; // ignore in-game saves until the real save has been loaded
 
     const emu = () => frame?.contentWindow?.EJS_emulator || null;
     const gm = () => emu()?.gameManager || null;
@@ -559,7 +564,7 @@
       $('#pause-title').textContent = g.title;
       pause.hidden = true;
       showLaunching(g.title);
-      // A las ROMs sin extensión les damos una (".sfc") para que el núcleo las reconozca.
+      // Extension-less ROMs get a ".sfc" suffix so the core recognises them.
       const rom = romUrl(g.path) + (g.noExt ? `/${g.id}.sfc` : '');
       const q = new URLSearchParams({ rom, title: g.title, id: g.id, color: accentColor() });
       frame = document.createElement('iframe');
@@ -568,18 +573,18 @@
       frame.src = 'player.html?' + q.toString();
       stage.replaceChildren(frame);
       root.hidden = false;
-      document.title = `${g.title} · Snes9x`;
+      document.title = `${g.title} · PixelCouch`;
       if (state.config.fullscreen || state.config.uiMode === 'mando') api.toggleFullscreen(true);
       setTimeout(() => {
-        if (game === g && !started) fail('El juego tarda demasiado en arrancar. Prueba en modo Snes9x clásico (Ajustes).');
+        if (game === g && !started) fail(t('toast.slow'));
       }, 25000);
     }
 
     async function onStarted() {
       started = true;
       const e = emu();
-      // La partida (SRAM) ya la colocó el reproductor antes de arrancar (ver getSram).
-      // A partir de aquí los guardados del juego ya contienen la partida real.
+      // The player placed the SRAM before boot (see getSram).
+      // From now on in-game saves contain the real save data.
       setTimeout(() => { if (frame) sramReady = true; }, 1500);
       if (opts.resume) {
         const st = await api.readData('states', `${game.id}-auto`);
@@ -604,7 +609,7 @@
       close(false);
     }
 
-    // Captura del juego (para miniaturas). El núcleo debe estar corriendo; si tarda, seguimos sin ella.
+    // Game screenshot for thumbnails. The core must be running; if it is slow we go on without one.
     async function grabShot() {
       const g = gm();
       if (!g) return null;
@@ -620,7 +625,7 @@
         const shot = isPaused() ? lastShot : await grabShot();
         await api.writeData('states', `${game.id}-auto`, g.getState());
         if (shot) await api.writeData('shots', `${game.id}-auto`, shot);
-      } catch (err) { console.warn('Autoguardado falló', err); }
+      } catch (err) { console.warn('Autosave failed', err); }
     }
 
     async function close(save = true) {
@@ -636,12 +641,12 @@
       sramReady = false;
       sfx.play('close');
       pause.hidden = true;
-      stage.replaceChildren(); // destruye el emulador por completo
+      stage.replaceChildren(); // fully destroys the emulator
       frame = null;
       game = null;
       root.hidden = true;
       root.classList.remove('idle');
-      document.title = 'Snes9x Launcher';
+      document.title = 'PixelCouch';
       if (state.config.uiMode !== 'mando') api.toggleFullscreen(false);
       highlight(true);
       renderHero();
@@ -683,13 +688,13 @@
       if (delta) sfx.play('move');
     }
 
-    // ---- Ranuras ----
+    // ---- Save slots ----
     async function showSlots(mode) {
       slotMode = mode;
       mainView.hidden = true;
       slotsView.hidden = false;
-      $('#slots-label').textContent = mode === 'save' ? 'Guardar partida' : 'Cargar partida';
-      $('#slots-title').textContent = mode === 'save' ? 'Elige dónde guardar' : 'Elige qué partida cargar';
+      $('#slots-label').textContent = t(mode === 'save' ? 'slots.save' : 'slots.load');
+      $('#slots-title').textContent = t(mode === 'save' ? 'slots.saveTitle' : 'slots.loadTitle');
       slotUrls.forEach(URL.revokeObjectURL);
       slotUrls = [];
       const info = await api.listSlots(game.id);
@@ -709,9 +714,9 @@
         }
         if (!thumb.firstChild) thumb.textContent = s.exists ? '💾' : '+';
         const name = document.createElement('b');
-        name.textContent = s.slot === 'auto' ? 'Autoguardado' : `Ranura ${s.slot}`;
+        name.textContent = s.slot === 'auto' ? t('slots.auto') : t('slots.slot', { n: s.slot });
         const when = document.createElement('small');
-        when.textContent = s.exists ? fmtDate(s.time) : 'Vacía';
+        when.textContent = s.exists ? fmtDate(s.time) : t('slots.empty');
         btn.append(thumb, name, when);
         btn.addEventListener('click', () => chooseSlot(s));
         btn.addEventListener('mouseenter', () => { slotFocus = slotButtons.indexOf(btn); markSlot(); });
@@ -756,20 +761,20 @@
         const ok = await api.writeData('states', `${game.id}-${slot}`, g.getState());
         if (shot) await api.writeData('shots', `${game.id}-${slot}`, shot);
         sfx.play(ok ? 'save' : 'error');
-        toast(ok ? `💾 Guardado en la ranura ${slot}` : 'No se pudo guardar la partida', ok ? '' : 'error');
-      } catch { toast('Este juego no permite guardar ahora mismo', 'error'); }
+        toast(ok ? t('toast.saved', { n: slot }) : t('toast.saveFail'), ok ? '' : 'error');
+      } catch { toast(t('toast.saveNow'), 'error'); }
     }
 
     async function loadFromSlot(slot) {
       const g = gm();
       if (!g || !started) return;
       const data = await api.readData('states', `${game.id}-${slot}`);
-      if (!data) return toast('Esa ranura está vacía', 'error');
+      if (!data) return toast(t('toast.slotEmpty'), 'error');
       try {
         g.loadState(data);
         sfx.play('select');
-        toast(slot === 'auto' ? '⏪ Autoguardado cargado' : `⏪ Ranura ${slot} cargada`);
-      } catch { toast('No se pudo cargar la partida', 'error'); }
+        toast(slot === 'auto' ? t('toast.autoLoaded') : t('toast.slotLoaded', { n: slot }));
+      } catch { toast(t('toast.loadFail'), 'error'); }
     }
 
     function openControls() {
@@ -788,13 +793,13 @@
         case 'resume': return setPaused(false);
         case 'save': return showSlots('save');
         case 'load': return showSlots('load');
-        case 'restart': gm()?.restart(); toast('Juego reiniciado'); return setPaused(false);
+        case 'restart': gm()?.restart(); toast(t('toast.restarted')); return setPaused(false);
         case 'controls': return openControls();
         case 'exit': return close();
       }
     }
 
-    // ---- Avance rápido / rebobinar ----
+    // ---- Fast-forward / rewind ----
     function setSpeed(mode) {
       const g = gm();
       if (mode === speedMode) return;
@@ -811,12 +816,12 @@
       pill.hidden = !mode;
       if (mode) {
         $('#speed-icon').textContent = mode === 'ff' ? '⏩' : '⏪';
-        $('#speed-text').textContent = mode === 'ff' ? 'Avance rápido' : 'Rebobinando';
+        $('#speed-text').textContent = t(mode === 'ff' ? 'speed.ff' : 'speed.rw');
         pill.className = `speed ${mode}`;
       }
     }
 
-    // La barra superior se esconde sola mientras juegas.
+    // The top bar hides itself while you play.
     function wake() {
       root.classList.remove('idle');
       clearTimeout(idleTimer);
@@ -828,7 +833,7 @@
       await saveToSlot('1', await grabShot());
     }
 
-    // Teclado (llega del documento o reenviado desde el juego).
+    // Keyboard (from this document or forwarded by the game frame).
     function onKey(e, down = true) {
       const key = e.key;
       if (!started) return;
@@ -854,7 +859,7 @@
       if (inSlots()) moveSlot(delta); else moveFocus(delta);
     }
 
-    // Mando.
+    // Controller.
     function onPad({ type, name }) {
       if (!started) return;
       if (!isPaused()) {
@@ -880,15 +885,15 @@
       else if ((name === 'B' || name === 'START' || name === 'HOME') && type === 'press') setPaused(false);
     }
 
-    // El reproductor (iframe) pide la partida guardada justo antes de arrancar el juego:
-    // primero la del launcher; si no hay, la del Snes9x clásico.
+    // The player iframe asks for the save right before the game boots:
+    // ours first; otherwise the one from classic Snes9x.
     window.launcherBridge = {
       async getSram() {
         if (!game) return null;
         const own = await api.readData('saves', game.id);
         if (own) return own;
         const classic = await api.classicSram(game.path);
-        if (classic) toast('💾 Importé tu partida del Snes9x clásico');
+        if (classic) toast(t('toast.imported'));
         return classic;
       },
     };
@@ -912,13 +917,13 @@
       if (msg.type === 'started') onStarted();
       else if (msg.type === 'sram' && game && sramReady) api.writeData('saves', game.id, msg.data);
       else if (msg.type === 'key') onKey({ key: msg.key }, msg.down !== false);
-      else if (msg.type === 'error' && !started) fail('No se pudo abrir el juego: ' + msg.message);
+      else if (msg.type === 'error' && !started) fail(t('toast.openFail', { m: msg.message }));
     });
 
     return { open, close, isOpen, onKey, onPad, act };
   })();
 
-  // ---------- Eventos de la biblioteca ----------
+  // ---------- Library events ----------
   let searchTimer;
   els.search.addEventListener('input', () => {
     clearTimeout(searchTimer);
@@ -958,10 +963,11 @@
   $('#set-sounds').addEventListener('change', async (e) => { applyConfig(await api.setConfig({ sounds: e.target.checked })); sfx.play('select'); });
   $$('.seg-play').forEach((seg) => seg.addEventListener('click', async () => applyConfig(await api.setConfig({ playMode: seg.dataset.mode }))));
   $$('.seg-ui, .mode-btn').forEach((b) => b.addEventListener('click', () => setUiMode(b.dataset.ui)));
+  $$('.seg-lang').forEach((b) => b.addEventListener('click', async () => { applyConfig(await api.setConfig({ lang: b.dataset.lang })); sfx.play('select'); }));
   $$('.theme-chip').forEach((chip) => chip.addEventListener('click', async () => { applyConfig(await api.setConfig({ theme: chip.dataset.theme })); sfx.play('select'); }));
   api.onFullscreen?.(() => requestAnimationFrame(() => highlight(false)));
 
-  // ---------- Teclado ----------
+  // ---------- Keyboard ----------
   document.addEventListener('keydown', (e) => {
     if (player.isOpen()) { if (els.launching.hidden) player.onKey(e, true); return; }
     if (els.app.hidden || !els.launching.hidden) return;
@@ -1002,9 +1008,9 @@
   });
   document.addEventListener('keyup', (e) => { if (player.isOpen()) player.onKey(e, false); });
 
-  // ---------- Mando ----------
+  // ---------- Controller ----------
   pad.on((ev) => {
-    if (ev.type === 'connected') { if (state.config?.uiMode !== 'mando') toast('🎮 Mando conectado. Pulsa cualquier botón para pasar al Modo Mando'); return; }
+    if (ev.type === 'connected') { if (state.config?.uiMode !== 'mando') toast(t('toast.padConnected')); return; }
     if (ev.type === 'disconnected') return;
     if (player.isOpen()) { if (els.launching.hidden) player.onPad(ev); return; }
     if (ev.type === 'release' || !els.launching.hidden) return;
@@ -1018,7 +1024,7 @@
       else if ((name === 'B' || name === 'START') && ev.type === 'press') closeSettings();
       return;
     }
-    // Primer uso del mando en la biblioteca: pasamos a Modo Mando.
+    // First controller input in the library switches to Controller mode.
     if (state.config.uiMode !== 'mando' && ev.type === 'press') { setUiMode('mando'); return; }
 
     if (document.activeElement === els.search) els.search.blur();
@@ -1049,7 +1055,7 @@
     }
   });
 
-  // ---------- Fondo animado: estrellas/píxeles flotando ----------
+  // ---------- Animated background: floating pixel stars ----------
   function startBackground() {
     const canvas = $('#bg');
     const ctx = canvas.getContext('2d');
@@ -1070,7 +1076,7 @@
     resize();
     addEventListener('resize', resize);
     const draw = () => {
-      // Mientras juegas no hace falta animar el fondo.
+      // No need to animate the background while playing.
       if (!player.isOpen()) {
         const rgb = getComputedStyle(document.documentElement).getPropertyValue('--star').trim() || '255,255,255';
         ctx.clearRect(0, 0, w, h);
@@ -1086,7 +1092,7 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !reduce) draw(); });
   }
 
-  // ---------- Inicio ----------
+  // ---------- Startup ----------
   async function init() {
     startBackground();
     applyConfig(await api.getConfig());
@@ -1101,36 +1107,49 @@
 
   init();
 
-  // Solo para pruebas automáticas (LAUNCHER_AUTOPLAY): abre el juego cuyo nombre contiene el texto dado.
+  // Demo mode only: lets build/screenshots.js stage the player and pause screens.
+  if (!window.launcher) window.__pixelcouchDemo = { art: demoArt, t };
+
+  // Automated testing only (PIXELCOUCH_AUTOPLAY): opens the first game whose file name contains the text.
   api.onDebugAutoplay?.((text) => {
     const g = state.games.find((x) => normalize(x.file).includes(normalize(text.replace(/[*!]/g, ''))));
-    if (!g) return console.log('autoplay: no encontrado', text);
+    if (!g) return console.log('autoplay: not found', text);
     launch(g);
-    if (text.endsWith('!')) return setTimeout(() => player.close(), 12000); // sale y autoguarda
-    setTimeout(() => player.onKey({ key: 'Escape' }, true), 9000); // muestra el menú de pausa
-    if (text.endsWith('*')) setTimeout(() => player.act('save'), 11000); // abre las ranuras
-    if (text.endsWith('**')) setTimeout(() => document.querySelector('.slot')?.click(), 14000); // guarda en la ranura 1
+    if (text.endsWith('!')) return setTimeout(() => player.close(), 12000); // exit and autosave
+    setTimeout(() => player.onKey({ key: 'Escape' }, true), 9000); // show the pause menu
+    if (text.endsWith('*')) setTimeout(() => player.act('save'), 11000); // open the save slots
+    if (text.endsWith('**')) setTimeout(() => document.querySelector('.slot')?.click(), 14000); // save to slot 1
   });
 
-  // ---------- Datos de ejemplo (solo previsualización en navegador) ----------
+  // ---------- Demo data (browser preview and screenshots) ----------
+  // Fictional games with generated art, so screenshots never contain copyrighted material.
   function demoApi() {
     const names = [
       'Chrono Quest (USA)', 'Star Pilot 2 (Europe)', 'Pixel Kart Racing (USA)', 'Dragon Saga III (Japan)',
-      'Mega Robo X (USA) [!]', 'Puzzle Bobble Pop (World)', 'Super Soccer Stars (Spain)', 'Ninja Legends [HACK]',
-      'Space Harrier Zero (Europe)', 'Castle Knights (USA)', 'Ocean Odyssey (Japan)', 'Turbo Racer 64 (USA)',
+      'Mega Robo X (USA) [!]', 'Bubble Pop Party (World)', 'Super Soccer Stars (Spain)', 'Ninja Legends - Turbo [HACK]',
+      'Nebula Raiders (Europe)', 'Castle Knights (USA)', 'Ocean Odyssey (Japan)', 'Turbo Racer 64 (USA)',
+      'Moonlight Tactics (USA)', 'Crystal Caverns (Europe)', 'Neon Brawlers (USA)', 'Sky Pirates (Japan)',
+      'Jungle Rumble (USA)', 'Frost Fortress (Europe)', 'Retro Rally DX [HACK]', 'Wizard Tower (USA)',
     ];
-    const map = { USA: 'USA', Europe: 'EUR', Japan: 'JPN', World: 'MUNDO', Spain: 'ESP' };
-    const cfg = { romFolder: 'C:\\Juegos\\ROMs', emulatorPath: '', playMode: 'integrado', uiMode: 'pc', sounds: true, fullscreen: false, hideMenu: false, theme: 'galaxia', favorites: [], recents: [] };
+    const regions = { USA: 'USA', Europe: 'EUR', Japan: 'JPN', World: 'WORLD', Spain: 'ESP' };
+    const cfg = { romFolder: 'D:\\Games\\SNES', emulatorPath: '', playMode: 'integrado', uiMode: 'pc', lang: 'auto', sounds: true, fullscreen: false, hideMenu: false, theme: 'galaxia', favorites: [], recents: [] };
+    const params = new URLSearchParams(location.search);
+    if (params.get('theme')) cfg.theme = params.get('theme');
+    if (params.get('ui')) cfg.uiMode = params.get('ui');
+    if (params.get('lang')) cfg.lang = params.get('lang');
     const games = names.map((n, i) => {
       const ext = i % 4 === 0 ? 'zip' : 'sfc';
       const region = (n.match(/\((\w+)\)/) || [])[1];
+      const title = n.replace(/\s*[([].*$/, '');
       return {
-        path: `C:\\Juegos\\ROMs\\${i % 3 === 0 ? 'RPG\\' : ''}${n}.${ext}`, file: `${n}.${ext}`, title: n.replace(/\s*[([].*$/, ''),
-        region: map[region] || '', hack: /HACK/.test(n), ext: ext.toUpperCase(), size: (1 + (i % 4)) * 1048576,
-        folder: i % 3 === 0 ? 'RPG' : '', cover: '', id: String(i).padStart(16, '0'),
+        path: `D:\\Games\\SNES\\${i % 3 === 0 ? 'RPG\\' : ''}${n}.${ext}`, file: `${n}.${ext}`, title,
+        region: regions[region] || '', hack: /HACK/.test(n), ext: ext.toUpperCase(), size: (1 + (i % 4)) * 1048576,
+        folder: i % 3 === 0 ? 'RPG' : '', cover: demoArt(title, hashHue(title), true), id: String(i).padStart(16, '0'),
       };
     });
-    cfg.recents = [games[0].path];
+    cfg.recents = [games[0].path, games[3].path];
+    cfg.favorites = [games[0].path, games[4].path, games[10].path];
+    const enc = (s) => new TextEncoder().encode(s);
     return {
       getConfig: async () => cfg,
       setConfig: async (p) => Object.assign(cfg, p),
@@ -1139,11 +1158,40 @@
       pickEmulator: async () => cfg,
       launchExternal: async (p) => { cfg.recents = [p, ...cfg.recents.filter((x) => x !== p)]; return { ok: true, recents: cfg.recents }; },
       markPlayed: async (p) => (cfg.recents = [p, ...cfg.recents.filter((x) => x !== p)]),
-      readData: async () => null,
+      readData: async (kind, key) => (kind === 'shots' ? enc(demoArt('', (parseInt(key.slice(-1), 10) || 3) * 47, false)) : null),
       writeData: async () => true,
       classicSram: async () => null,
-      listSlots: async () => ['auto', '1', '2', '3', '4'].map((slot) => ({ slot, exists: slot === 'auto', time: Date.now() - 600000 })),
+      listSlots: async () => ['auto', '1', '2', '3', '4'].map((slot, i) => ({ slot, exists: i < 3, time: Date.now() - (i + 1) * 3_600_000 })),
       toggleFullscreen: async () => false,
     };
+  }
+
+  // Procedural pixel-art scene (SVG). With a title it becomes a box-art style cover.
+  function demoArt(title, hue, asCover) {
+    const w = asCover ? 160 : 256;
+    const h = asCover ? 120 : 224;
+    let seed = hue * 9301 + title.length * 49297;
+    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    const sky1 = `hsl(${hue} 70% 30%)`;
+    const sky2 = `hsl(${(hue + 40) % 360} 80% 60%)`;
+    const stars = Array.from({ length: 18 }, () => `<rect x="${Math.round(rnd() * w)}" y="${Math.round(rnd() * h * 0.5)}" width="2" height="2" fill="#fff" opacity="${(0.4 + rnd() * 0.6).toFixed(2)}"/>`).join('');
+    const ridge = (base, amp, step, color) => {
+      let d = `M0 ${h}`;
+      for (let x = 0; x <= w; x += step) d += ` L${x} ${Math.round(base - rnd() * amp)}`;
+      return `<path d="${d} L${w} ${h} Z" fill="${color}"/>`;
+    };
+    const sunX = Math.round(w * (0.25 + rnd() * 0.5));
+    const label = title
+      ? `<rect x="0" y="${h - 30}" width="${w}" height="30" fill="rgba(0,0,0,.55)"/><text x="${w / 2}" y="${h - 11}" font-family="Consolas,monospace" font-weight="700" font-size="${Math.min(15, 220 / title.length)}" fill="#fff" text-anchor="middle">${title.toUpperCase().replace(/&/g, '&amp;')}</text>`
+      : '';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">`
+      + `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky1}"/><stop offset="1" stop-color="${sky2}"/></linearGradient></defs>`
+      + `<rect width="${w}" height="${h}" fill="url(#s)"/>${stars}`
+      + `<circle cx="${sunX}" cy="${Math.round(h * 0.42)}" r="${Math.round(h * 0.13)}" fill="hsl(${(hue + 180) % 360} 90% 75%)"/>`
+      + ridge(h * 0.62, h * 0.18, 16, `hsl(${(hue + 260) % 360} 45% 35%)`)
+      + ridge(h * 0.75, h * 0.12, 12, `hsl(${(hue + 200) % 360} 50% 22%)`)
+      + ridge(h * 0.88, h * 0.06, 8, `hsl(${(hue + 150) % 360} 55% 14%)`)
+      + label + '</svg>';
+    return asCover ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) : svg;
   }
 })();

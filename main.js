@@ -1,4 +1,4 @@
-// Proceso principal: ventana, configuración, escaneo de ROMs, partidas guardadas y lanzamiento.
+// PixelCouch — main process: window, settings, ROM scanning, saves, box art and launching.
 const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -9,25 +9,28 @@ const { pathToFileURL } = require('url');
 const ROM_EXTENSIONS = new Set(['.sfc', '.smc', '.fig', '.swc', '.bs', '.st', '.zip', '.jma']);
 const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp'];
 const MAX_DEPTH = 4;
+const DEBUG = !!process.env.PIXELCOUCH_DEBUG;
 
-// Esquema interno app:// — app://launcher/... sirve la interfaz y el núcleo, app://rom/... sirve ROMs y portadas.
+// Internal app:// scheme. app://launcher/... serves the UI and the core, app://rom/... serves ROMs and covers.
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
 ]);
-// Permite que el sonido del juego empiece sin esperar un clic.
+// Let game audio start without waiting for a click.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
+// ---------- Settings ----------
 const configPath = () => path.join(app.getPath('userData'), 'config.json');
 
 const defaultConfig = {
   romFolder: '',
   emulatorPath: '',
-  playMode: 'integrado', // 'integrado' = dentro del launcher, 'externo' = Snes9x clásico
+  playMode: 'integrado', // 'integrado' = inside PixelCouch, 'externo' = classic Snes9x window
   fullscreen: false,
   hideMenu: false,
   theme: 'galaxia',
+  lang: 'auto', // 'auto' | 'en' | 'es'
   sounds: true,
-  uiMode: 'pc', // 'pc' (ratón y teclado) o 'mando' (pantalla grande con mando)
+  uiMode: 'pc', // 'pc' (mouse & keyboard) or 'mando' (controller, big screen)
   favorites: [],
   recents: [],
 };
@@ -40,9 +43,21 @@ function loadConfig() {
   }
 }
 
-function saveConfig(config) {
+function saveConfig(cfg) {
   fs.mkdirSync(path.dirname(configPath()), { recursive: true });
-  fs.writeFileSync(configPath(), JSON.stringify(config, null, 2));
+  fs.writeFileSync(configPath(), JSON.stringify(cfg, null, 2));
+}
+
+// Early builds were called "Snes9x Launcher": move their settings and saves over once.
+function migrateFromOldName() {
+  const oldDir = path.join(app.getPath('appData'), 'Snes9x Launcher');
+  const newDir = app.getPath('userData');
+  if (fs.existsSync(path.join(newDir, 'config.json')) || !fs.existsSync(path.join(oldDir, 'config.json'))) return;
+  fs.mkdirSync(newDir, { recursive: true });
+  for (const item of ['config.json', 'saves', 'states', 'shots']) {
+    const from = path.join(oldDir, item);
+    if (fs.existsSync(from)) fs.cpSync(from, path.join(newDir, item), { recursive: true });
+  }
 }
 
 let config;
@@ -54,14 +69,23 @@ const isInside = (parent, child) => {
   return rel && !rel.startsWith('..') && !path.isAbsolute(rel);
 };
 
-// Busca snes9x.exe en lugares habituales (junto al lanzador, en el repo, en la carpeta de ROMs).
+// Small translations for native dialogs (the UI itself uses renderer/i18n.js).
+const DIALOG_TEXT = {
+  en: { pickFolder: 'Choose the folder with your ROMs', pickEmu: 'Choose snes9x.exe' },
+  es: { pickFolder: 'Elige la carpeta donde están tus ROMs', pickEmu: 'Elige snes9x.exe' },
+};
+function dialogText(key) {
+  const lang = config.lang === 'es' || config.lang === 'en' ? config.lang : (app.getLocale().startsWith('es') ? 'es' : 'en');
+  return DIALOG_TEXT[lang][key];
+}
+
+// Look for snes9x.exe in the usual places (next to the app, in the ROM folder…).
 function findEmulator() {
   const names = ['snes9x-x64.exe', 'snes9x.exe'];
   const dirs = [
+    path.join(__dirname, 'emulator'),
     path.join(__dirname, 'emulador'),
     __dirname,
-    path.join(__dirname, '..'),
-    path.join(__dirname, '..', 'win32'),
     config.romFolder,
     config.romFolder && path.dirname(config.romFolder),
   ].filter(Boolean);
@@ -74,22 +98,23 @@ function findEmulator() {
   return '';
 }
 
-// Quita etiquetas tipo (USA) [!] [Esp] (V1.1) y deja un nombre limpio, región y si es hack.
+// ---------- ROM library ----------
+// Strips tags like (USA) [!] [Esp] (V1.1) and returns a clean title, region and whether it is a hack.
 const REGION_MAP = {
   u: 'USA', usa: 'USA', e: 'EUR', europe: 'EUR', eur: 'EUR', j: 'JPN', japan: 'JPN', jap: 'JPN',
   s: 'ESP', spain: 'ESP', esp: 'ESP', 't+spa': 'ESP', spa: 'ESP', f: 'FRA', france: 'FRA',
-  g: 'ALE', germany: 'ALE', world: 'MUNDO',
+  g: 'GER', germany: 'GER', world: 'WORLD',
 };
 function cleanName(fileName) {
   const base = fileName.replace(/\.[^.]+$/, '');
   const tags = [...base.matchAll(/[([]([^)\]]+)[)\]]/g)].map((m) => m[1]);
   let title = base.replace(/\s*[([][^)\]]*[)\]]/g, ' ').replace(/_/g, ' ');
-  // Quita palabras sueltas al final tipo "U ESP IPS".
+  // Drop loose trailing tokens such as "U ESP IPS".
   const trailing = [];
   title = title.replace(/(\s+(U|E|J|S|ESP|USA|EUR|JAP|IPS|SPA))+\s*$/i, (m) => { trailing.push(...m.trim().split(/\s+/)); return ''; });
   title = title.replace(/\s+/g, ' ').trim().replace(/^(.*), (The|El|La|Los|Las)$/i, '$2 $1');
   const parts = [...tags.flatMap((t) => t.split(/[,\s-]+/)), ...trailing].map((p) => p.toLowerCase());
-  // Prioriza ESP (traducción) si aparece.
+  // Spanish translations win if present.
   const region = parts.includes('esp') || parts.includes('t+spa') || parts.includes('spa') ? 'ESP'
     : (parts.map((p) => REGION_MAP[p]).find(Boolean) || '');
   const hack = /hack/i.test(fileName);
@@ -118,7 +143,7 @@ function scanFolder(root) {
         if (depth < MAX_DEPTH && !entry.name.startsWith('.')) walk(full, depth + 1);
         continue;
       }
-      // Sin extensión: solo si "parece" ROM de SNES (tamaño en KB exactos, con o sin cabecera de 512 bytes).
+      // Extension-less files count only if their size looks like a SNES ROM (whole KB, with or without a 512-byte header).
       const realExt = path.extname(entry.name).toLowerCase();
       const ext = /^\.[a-z0-9+]{1,4}$/.test(realExt) && !/^\.\d+$/.test(realExt) ? realExt : '';
       let size = 0;
@@ -139,20 +164,20 @@ function scanFolder(root) {
         size,
         folder: path.relative(root, dir),
         cover: findCover(dir, baseName),
-        // Identificador estable (nombre + tamaño): las partidas siguen aunque muevas la carpeta.
+        // Stable id (name + size): saves survive moving the folder.
         id: crypto.createHash('sha1').update(`${entry.name.toLowerCase()}:${size}`).digest('hex').slice(0, 16),
       });
     }
   };
   walk(root, 0);
-  games.sort((a, b) => a.title.localeCompare(b.title, 'es'));
+  games.sort((a, b) => a.title.localeCompare(b.title));
   return games;
 }
 
-// ---------- Protocolo app:// ----------
+// ---------- app:// protocol ----------
 const ALLOWED_APP_DIRS = [
   path.join(__dirname, 'renderer'),
-  path.join(__dirname, 'vendor'), // núcleo Snes9x + EmulatorJS (copiado por build/copy-vendor.js)
+  path.join(__dirname, 'vendor'), // Snes9x core + EmulatorJS (copied by build/copy-vendor.js)
 ];
 
 async function handleAppRequest(request) {
@@ -160,15 +185,15 @@ async function handleAppRequest(request) {
   let file;
   if (url.host === 'launcher') {
     file = path.normalize(path.join(__dirname, decodeURIComponent(url.pathname)));
-    if (!ALLOWED_APP_DIRS.some((dir) => isInside(dir, file))) return new Response('No permitido', { status: 403 });
+    if (!ALLOWED_APP_DIRS.some((dir) => isInside(dir, file))) return new Response('Forbidden', { status: 403 });
   } else if (url.host === 'rom') {
-    // app://rom/<ruta codificada>[/<nombre>.sfc] — el sufijo opcional solo da extensión a ROMs que no la tienen.
+    // app://rom/<encoded path>[/<name>.sfc] — the optional suffix only gives extension-less ROMs an extension.
     file = path.normalize(decodeURIComponent(url.pathname.slice(1).split('/')[0]));
-    if (!isInside(config.romFolder, file)) return new Response('No permitido', { status: 403 });
+    if (!isInside(config.romFolder, file)) return new Response('Forbidden', { status: 403 });
   } else {
-    return new Response('No encontrado', { status: 404 });
+    return new Response('Not found', { status: 404 });
   }
-  if (!fs.existsSync(file)) return new Response('No encontrado', { status: 404 });
+  if (!fs.existsSync(file)) return new Response('Not found', { status: 404 });
   const res = await net.fetch(pathToFileURL(file).toString());
   const headers = new Headers(res.headers);
   headers.set('Access-Control-Allow-Origin', 'app://launcher');
@@ -176,8 +201,8 @@ async function handleAppRequest(request) {
   return new Response(res.body, { status: res.status, headers });
 }
 
-// ---------- Partidas guardadas (SRAM, ranuras de estado y capturas) ----------
-// id = hash del juego; las ranuras usan "id-auto" o "id-1".."id-4".
+// ---------- Saves (SRAM, state slots and screenshots) ----------
+// key = game id, or "id-auto" / "id-1".."id-4" for slots.
 const SAFE_KEY = /^[a-f0-9]{16}(-(auto|[1-4]))?$/;
 const DATA_EXT = { saves: '.srm', states: '.state', shots: '.png' };
 const SLOTS = ['auto', '1', '2', '3', '4'];
@@ -188,8 +213,7 @@ function dataFile(kind, key) {
   return path.join(dir, key + DATA_EXT[kind]);
 }
 
-// Si el Snes9x clásico ya guardó partida, la reutilizamos. Puede estar junto a la ROM
-// o en la carpeta "Saves" del emulador clásico.
+// Reuse a save made by classic Snes9x: next to the ROM or in the emulator's "Saves" folder.
 function findClassicSram(romPath) {
   const file0 = path.basename(romPath);
   const name = /\.[a-z]{2,4}$/i.test(file0) ? file0.replace(/\.[^.]+$/, '') : file0;
@@ -204,7 +228,7 @@ function findClassicSram(romPath) {
   return null;
 }
 
-// ---------- Portadas automáticas (libretro-thumbnails) ----------
+// ---------- Automatic box art (libretro-thumbnails) ----------
 const THUMBS_BASE = 'https://thumbnails.libretro.com/Nintendo%20-%20Super%20Nintendo%20Entertainment%20System/Named_Boxarts/';
 const ROMAN = { ii: '2', iii: '3', iv: '4', vi: '6', vii: '7', viii: '8' };
 function normTitle(s) {
@@ -235,7 +259,7 @@ async function loadThumbIndex() {
     if (Date.now() - st.mtimeMs < 7 * 24 * 3600 * 1000) return JSON.parse(fs.readFileSync(cache, 'utf8'));
   } catch {}
   const res = await net.fetch(THUMBS_BASE);
-  if (!res.ok) throw new Error('El servidor de portadas no respondió');
+  if (!res.ok) throw new Error('The box art server did not respond');
   const html = await res.text();
   const names = [...html.matchAll(/href="([^"?/]+)\.png"/g)].map((m) => decodeURIComponent(m[1]).replace(/&amp;/g, '&'));
   fs.writeFileSync(cache, JSON.stringify(names));
@@ -257,7 +281,7 @@ function buildMatcher(names) {
       const key = normTitle(t);
       if (!key) continue;
       if (byKey.has(key)) return byKey.get(key);
-      // Parecido por palabras (ej. "Breath of Fire 2" vs "Breath of Fire II").
+      // Word-overlap match (e.g. "Breath of Fire 2" vs "Breath of Fire II").
       const tokens = new Set(key.split(' '));
       let best = null;
       let bestScore = 0;
@@ -314,6 +338,7 @@ async function fetchCovers(send) {
   }
 }
 
+// ---------- Window ----------
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -321,7 +346,7 @@ function createWindow() {
     minWidth: 820,
     minHeight: 560,
     backgroundColor: '#0d0a1a',
-    title: 'Snes9x Launcher',
+    title: 'PixelCouch',
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -332,35 +357,35 @@ function createWindow() {
     },
   });
   mainWindow.once('ready-to-show', () => mainWindow.show());
-  mainWindow.webContents.on('render-process-gone', (_e, details) => console.error('[launcher] interfaz cerrada:', details.reason));
-  if (process.env.LAUNCHER_DEBUG) {
-    mainWindow.webContents.on('did-finish-load', () => console.log('[launcher] interfaz cargada'));
+  mainWindow.webContents.on('render-process-gone', (_e, details) => console.error('[pixelcouch] renderer gone:', details.reason));
+
+  // Development helpers (see README → "Automated testing").
+  if (DEBUG) {
+    mainWindow.webContents.on('did-finish-load', () => console.log('[pixelcouch] UI loaded'));
     mainWindow.webContents.on('console-message', (_e, level, message) => console.log('[renderer]', level, message));
-    mainWindow.webContents.on('did-frame-finish-load', (_e, isMain) => { if (!isMain) console.log('[launcher] reproductor cargado'); });
-    // Prueba automática: abre una ROM y guarda capturas (solo con LAUNCHER_DEBUG).
-    if (process.env.LAUNCHER_AUTOPLAY) {
+    if (process.env.PIXELCOUCH_AUTOPLAY) {
       mainWindow.webContents.once('did-finish-load', () => {
-        setTimeout(() => mainWindow.webContents.send('debug:autoplay', process.env.LAUNCHER_AUTOPLAY), 1500);
+        setTimeout(() => mainWindow.webContents.send('debug:autoplay', process.env.PIXELCOUCH_AUTOPLAY), 1500);
       });
     }
-    if (process.env.LAUNCHER_SHOTS) {
+    if (process.env.PIXELCOUCH_SHOTS) {
       let n = 0;
       const timer = setInterval(async () => {
         if (mainWindow.isDestroyed()) return clearInterval(timer);
         const img = await mainWindow.webContents.capturePage();
-        fs.writeFileSync(path.join(process.env.LAUNCHER_SHOTS, `shot-${++n}.png`), img.toPNG());
+        fs.writeFileSync(path.join(process.env.PIXELCOUCH_SHOTS, `shot-${++n}.png`), img.toPNG());
       }, 4000);
     }
   }
+
   mainWindow.on('enter-full-screen', () => mainWindow.webContents.send('window:fullscreen', true));
   mainWindow.on('leave-full-screen', () => mainWindow.webContents.send('window:fullscreen', false));
   mainWindow.loadURL('app://launcher/renderer/index.html');
-  // Abre enlaces externos en el navegador, nunca dentro de la app.
+  // External links open in the browser, never inside the app.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) shell.openExternal(url);
     return { action: 'deny' };
   });
-  // Nunca navegar fuera de la app.
   mainWindow.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://launcher/')) e.preventDefault(); });
 }
 
@@ -370,7 +395,9 @@ function recordRecent(romPath) {
   return config.recents;
 }
 
+// ---------- IPC ----------
 app.whenReady().then(() => {
+  try { migrateFromOldName(); } catch (err) { console.warn('[pixelcouch] migration failed', err); }
   config = loadConfig();
   if (!config.emulatorPath || !fs.existsSync(config.emulatorPath)) {
     config.emulatorPath = findEmulator();
@@ -382,7 +409,7 @@ app.whenReady().then(() => {
   ipcMain.handle('config:get', () => config);
 
   ipcMain.handle('config:set', (_e, patch) => {
-    const allowed = ['fullscreen', 'hideMenu', 'theme', 'favorites', 'playMode', 'sounds', 'uiMode'];
+    const allowed = ['fullscreen', 'hideMenu', 'theme', 'favorites', 'playMode', 'sounds', 'uiMode', 'lang'];
     for (const key of allowed) if (key in patch) config[key] = patch[key];
     saveConfig(config);
     return config;
@@ -390,7 +417,7 @@ app.whenReady().then(() => {
 
   ipcMain.handle('roms:pickFolder', async () => {
     const res = await dialog.showOpenDialog(mainWindow, {
-      title: 'Elige la carpeta donde están tus ROMs',
+      title: dialogText('pickFolder'),
       properties: ['openDirectory'],
       defaultPath: config.romFolder || app.getPath('desktop'),
     });
@@ -408,7 +435,7 @@ app.whenReady().then(() => {
 
   ipcMain.handle('emulator:pick', async () => {
     const res = await dialog.showOpenDialog(mainWindow, {
-      title: 'Elige snes9x.exe',
+      title: dialogText('pickEmu'),
       properties: ['openFile'],
       filters: [{ name: 'Snes9x', extensions: ['exe'] }],
     });
@@ -418,7 +445,7 @@ app.whenReady().then(() => {
     return config;
   });
 
-  // Abre el juego en el Snes9x clásico (ventana aparte).
+  // Open the game in classic Snes9x (separate window).
   ipcMain.handle('game:launchExternal', (_e, romPath) => {
     if (!config.emulatorPath || !fs.existsSync(config.emulatorPath)) return { ok: false, reason: 'no-emulator' };
     if (!isInside(config.romFolder, romPath) || !fs.existsSync(romPath)) return { ok: false, reason: 'no-rom' };
@@ -446,14 +473,21 @@ app.whenReady().then(() => {
     return new Uint8Array(fs.readFileSync(file));
   });
 
-  // Partida del Snes9x clásico junto a la ROM (para importarla la primera vez).
+  ipcMain.handle('data:write', (_e, kind, key, bytes) => {
+    const file = dataFile(kind, key);
+    if (!file || !(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > 64 * 1024 * 1024) return false;
+    fs.writeFileSync(file, Buffer.from(bytes));
+    return true;
+  });
+
+  // Classic Snes9x save for this ROM (imported the first time the game is opened).
   ipcMain.handle('data:classicSram', (_e, romPath) => {
     if (!isInside(config.romFolder, romPath)) return null;
     const file = findClassicSram(romPath);
     return file ? new Uint8Array(fs.readFileSync(file)) : null;
   });
 
-  // Estado de las ranuras de un juego: si existen y cuándo se guardaron.
+  // Which slots exist for a game and when they were saved.
   ipcMain.handle('data:slots', (_e, id) => {
     if (!/^[a-f0-9]{16}$/.test(id)) return [];
     return SLOTS.map((slot) => {
@@ -465,13 +499,6 @@ app.whenReady().then(() => {
   });
 
   ipcMain.handle('covers:fetch', (e) => fetchCovers((p) => e.sender.send('covers:progress', p)));
-
-  ipcMain.handle('data:write', (_e, kind, id, bytes) => {
-    const file = dataFile(kind, id);
-    if (!file || !(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > 64 * 1024 * 1024) return false;
-    fs.writeFileSync(file, Buffer.from(bytes));
-    return true;
-  });
 
   ipcMain.handle('window:toggleFullscreen', (_e, value) => {
     const next = typeof value === 'boolean' ? value : !mainWindow.isFullScreen();

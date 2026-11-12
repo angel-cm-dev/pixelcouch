@@ -1,4 +1,4 @@
-// Reproductor integrado: arranca el núcleo Snes9x (WebAssembly) y avisa al launcher de lo que pasa.
+// Embedded player: boots the Snes9x WebAssembly core and reports back to PixelCouch.
 (() => {
   'use strict';
   const params = new URLSearchParams(location.search);
@@ -14,7 +14,7 @@
   window.EJS_gameName = params.get('title') || 'juego';
   window.EJS_gameID = params.get('id');
   window.EJS_pathtodata = DATA;
-  window.EJS_DEBUG_XX = true; // el paquete npm trae el código sin minificar
+  window.EJS_DEBUG_XX = true; // the npm package ships unminified sources
   window.EJS_startOnLoaded = true;
   window.EJS_threads = false;
   window.EJS_language = 'es-ES';
@@ -34,8 +34,8 @@
     contextMenu: false,
   };
 
-  // El launcher maneja: Esc (pausa), F11 (pantalla completa), F5/F8 (guardado rápido),
-  // Espacio (avance rápido, mantener) y Retroceso (rebobinar, mantener).
+  // PixelCouch handles: Esc (pause), F11 (fullscreen), F5/F8 (quick save/load),
+  // Space (hold to fast-forward) and Backspace (hold to rewind).
   const HANDLED = new Set(['Escape', 'F11', 'F5', 'F8', ' ', 'Backspace']);
   const forward = (down) => (e) => {
     if (!HANDLED.has(e.key)) return;
@@ -47,8 +47,8 @@
   document.addEventListener('keydown', forward(true), true);
   document.addEventListener('keyup', forward(false), true);
 
-  // Coloca la partida guardada (SRAM) donde el núcleo la busca, ANTES de arrancar el juego,
-  // para que la cargue igual que el Snes9x clásico.
+  // Put the save (SRAM) where the core looks for it BEFORE the game boots,
+  // so it loads exactly like in classic Snes9x.
   async function placeSram(emu) {
     const bytes = await host.launcherBridge?.getSram?.();
     if (!bytes || !bytes.length) return;
@@ -66,13 +66,13 @@
   }
 
   function attach(emu) {
-    emu.rewindEnabled = true; // se lee al crear el núcleo, que todavía no ha cargado
+    emu.rewindEnabled = true; // read when the core is created, which has not happened yet
     const origStart = emu.startGame.bind(emu);
     emu.startGame = async () => {
       try { await placeSram(emu); } catch (err) { console.warn('No se pudo colocar la partida', err); }
       return origStart();
     };
-    // Errores reales del núcleo (ROM dañada, sin WebGL, etc.).
+    // Real core errors (broken ROM, no WebGL, etc.).
     const origError = emu.startGameError.bind(emu);
     emu.startGameError = (message) => { send('error', { message: String(message) }); return origError(message); };
     emu.on('start', () => send('started'));

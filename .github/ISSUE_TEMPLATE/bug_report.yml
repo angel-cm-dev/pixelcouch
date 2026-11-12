@@ -1,0 +1,53 @@
+name: 🐞 Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Please don't attach or link ROMs.**
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open PixelCouch
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: PixelCouch version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 23H2"
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - PC mode
+        - Controller mode
+        - Classic Snes9x
+  - type: input
+    id: pad
+    attributes:
+      label: Controller (if relevant)
+      placeholder: "Xbox Series, DualSense, 8BitDo SN30 Pro…"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or logs

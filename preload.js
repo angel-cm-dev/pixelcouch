@@ -1,4 +1,4 @@
-// Puente seguro entre la interfaz y el proceso principal.
+// Safe bridge between the UI and the main process.
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('launcher', {
