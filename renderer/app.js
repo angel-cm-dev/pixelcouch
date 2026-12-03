@@ -88,12 +88,14 @@
     setTimeout(() => { el.classList.add('leave'); el.addEventListener('animationend', () => el.remove()); }, 3200);
   }
 
-  const gameByPath = (p) => state.games.find((g) => g.path === p);
+  const gameById = (id) => state.games.find((g) => g.id === id);
 
   // ---------- Data ----------
   async function loadGames({ quiet = false } = {}) {
     const res = await api.scanRoms();
     state.games = res.games || [];
+    cards.clear();
+    if (res.config) state.config = res.config; // the scan may have updated favorites and recents
     if (!quiet) toast(state.games.length ? t('toast.found', { n: state.games.length }) : t('toast.noneFound'));
     fillFilterOptions();
     render();
@@ -106,8 +108,13 @@
     const html = document.documentElement;
     html.dataset.theme = config.theme || 'galaxia';
     html.dataset.ui = config.uiMode || 'pc';
+    html.dataset.kids = config.kids?.on ? 'on' : 'off';
+    sky?.refresh();
+    tintSky();
     sfx.setEnabled(config.sounds !== false);
+    const oldLang = window.i18n.lang;
     window.i18n.set(config.lang || 'auto');
+    if (window.i18n.lang !== oldLang) cards.clear();
     $$('.seg-lang').forEach((s) => s.setAttribute('aria-checked', String(s.dataset.lang === (config.lang || 'auto'))));
     const folder = config.romFolder || '';
     els.folderName.textContent = folder ? folder.split(/[\\/]/).filter(Boolean).pop() : t('top.folderName');
@@ -117,6 +124,7 @@
     $('#set-fullscreen').checked = !!config.fullscreen;
     $('#set-hidemenu').checked = !!config.hideMenu;
     $('#set-sounds').checked = config.sounds !== false;
+    $('#set-frame').checked = config.frame !== false;
     const mode = config.playMode || 'integrado';
     $$('.seg-play').forEach((s) => s.setAttribute('aria-checked', String(s.dataset.mode === mode)));
     $$('.seg-ui, .mode-btn').forEach((s) => s.setAttribute('aria-checked', String(s.dataset.ui === (config.uiMode || 'pc'))));
@@ -155,8 +163,11 @@
   function currentList() {
     const favs = new Set(state.config.favorites);
     let list = state.games;
-    if (state.view === 'fav') list = list.filter((g) => favs.has(g.path));
-    if (state.view === 'recent') list = state.config.recents.map(gameByPath).filter(Boolean);
+    if (state.view === 'all' && favs.size) list = [...list.filter((g) => favs.has(g.id)), ...list.filter((g) => !favs.has(g.id))]; // favorites come first
+    if (state.view.startsWith('col:')) { const ids = new Set(window.extras.collection(state.view.slice(4))); list = list.filter((g) => ids.has(g.id)); }
+    if (state.view === 'fav') list = list.filter((g) => favs.has(g.id));
+    if (state.view === 'recent') list = state.config.recents.map(gameById).filter(Boolean);
+    list = list.filter(window.extras.kidsAllows);
     if (state.kind === 'hack') list = list.filter((g) => g.hack);
     if (state.kind === 'orig') list = list.filter((g) => !g.hack);
     if (state.region) list = list.filter((g) => g.region === state.region);
@@ -172,10 +183,11 @@
   }
 
   function updateCounts() {
-    const paths = new Set(state.games.map((g) => g.path));
-    $('#count-all').textContent = state.games.length;
-    $('#count-fav').textContent = state.config.favorites.filter((p) => paths.has(p)).length;
-    $('#count-recent').textContent = state.config.recents.filter((p) => paths.has(p)).length;
+    const seen = state.games.filter(window.extras.kidsAllows);
+    const ids = new Set(seen.map((g) => g.id));
+    $('#count-all').textContent = seen.length;
+    $('#count-fav').textContent = state.config.favorites.filter((id) => ids.has(id)).length;
+    $('#count-recent').textContent = state.config.recents.filter((id) => ids.has(id)).length;
   }
 
   function render() {
@@ -185,14 +197,14 @@
     updateCounts();
     $('#filters-clear').hidden = !filtersActive();
 
-    els.viewTitle.textContent = t(`view.${state.view}`);
+    els.viewTitle.textContent = state.view.startsWith('col:') ? state.view.slice(4) : t(`view.${state.view}`);
     els.viewSub.textContent = state.query
       ? t(list.length === 1 ? 'count.result' : 'count.results', { n: list.length, q: state.query })
       : (list.length === 1 ? t('count.game') : t('count.games', { n: list.length }));
 
     const favs = new Set(state.config.favorites);
     const frag = document.createDocumentFragment();
-    list.forEach((g, i) => frag.appendChild(makeCard(g, i, favs.has(g.path))));
+    list.forEach((g, i) => frag.appendChild(getCard(g, i, favs.has(g.id))));
     els.grid.replaceChildren(frag);
     highlight(false);
 
@@ -201,6 +213,17 @@
     els.empty.hidden = !isEmpty;
     if (isEmpty) renderEmpty();
     renderHeroVisibility();
+  }
+
+  // Cards are built once and reused, so searching and filtering stay instant with big libraries.
+  const cards = new Map(); // path -> card
+  function getCard(g, i, isFav) {
+    let card = cards.get(g.path);
+    if (!card) { card = makeCard(g, i, isFav); cards.set(g.path, card); }
+    card.dataset.index = i;
+    card.style.setProperty('--i', Math.min(i, 30));
+    card.querySelector('.fav').classList.toggle('on', isFav);
+    return card;
   }
 
   function makeCard(g, i, isFav) {
@@ -260,8 +283,13 @@
     }
     meta.append(title, tags);
     card.append(cover, meta);
-    card.addEventListener('click', () => { if (state.selected !== i) sfx.play('move'); select(i); });
+    card.addEventListener('click', () => {
+      const at = Number(card.dataset.index);
+      if (state.selected !== at) sfx.play('move');
+      select(at);
+    });
     card.addEventListener('dblclick', () => launch(g));
+    card.addEventListener('contextmenu', (e) => { e.preventDefault(); select(Number(card.dataset.index)); window.extras.game(g); });
     return card;
   }
 
@@ -298,10 +326,30 @@
     const card = els.grid.children[state.selected];
     if (!card) return;
     card.classList.add('selected');
+    tintSky();
+    showLeftAt(card, state.visible[state.selected]);
     if (!scroll) return;
     // On the first row scroll to the top so "Continue playing" is visible.
     if (state.selected < columns()) els.scroller.scrollTo({ top: 0, behavior: 'smooth' });
     else card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  // After a moment on a game: the picture of where it was left.
+  let leftTimer;
+  function showLeftAt(card, g) {
+    clearTimeout(leftTimer);
+    els.grid.querySelectorAll('img.left-at').forEach((i) => { if (!card.contains(i)) { URL.revokeObjectURL(i.src); i.remove(); } });
+    if (!g || !window.launcher) return;
+    leftTimer = setTimeout(async () => {
+      if (card.querySelector('.left-at')) return;
+      const bytes = await api.readData('shots', `${g.id}-auto`);
+      if (!bytes || !card.classList.contains('selected')) return;
+      const img = document.createElement('img');
+      img.className = 'left-at';
+      img.alt = '';
+      img.src = blobUrl(bytes);
+      card.querySelector('.cover').append(img);
+    }, 700);
   }
 
   function moveSelection(delta) {
@@ -326,6 +374,7 @@
     state.view = view;
     state.selected = 0;
     $$('.nav-item[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+    $('#open-collections').classList.toggle('active', view.startsWith('col:'));
     render();
     els.scroller.scrollTop = 0;
   }
@@ -335,7 +384,7 @@
   let heroUrl = '';
 
   async function renderHero() {
-    const last = (state.config.recents || []).map(gameByPath).find(Boolean);
+    const last = (state.config.recents || []).map(gameById).find((g) => g && window.extras.kidsAllows(g));
     heroGame = last || null;
     if (!heroGame) { els.hero.hidden = true; return; }
     const g = heroGame;
@@ -411,8 +460,8 @@
   // ---------- Actions ----------
   async function toggleFavorite(game, button) {
     const favs = new Set(state.config.favorites);
-    const on = !favs.has(game.path);
-    on ? favs.add(game.path) : favs.delete(game.path);
+    const on = !favs.has(game.id);
+    on ? favs.add(game.id) : favs.delete(game.id);
     state.config = await api.setConfig({ favorites: [...favs] });
     sfx.play(on ? 'fav' : 'unfav');
     if (button) {
@@ -426,7 +475,10 @@
   }
 
   function showLaunching(title) {
+    els.launchTitle.className = '';
+    $('.launch-label').textContent = t('launch.label');
     els.launchTitle.textContent = title;
+    els.launching.querySelector('.couch').replaceChildren(els.launching.querySelector('.couch svg').cloneNode(true)); // plays the animation again
     els.launching.classList.remove('out');
     els.launching.hidden = false;
   }
@@ -434,10 +486,12 @@
   function hideLaunching() {
     if (els.launching.hidden) return;
     els.launching.classList.add('out');
-    setTimeout(() => { els.launching.hidden = true; }, 400);
+    setTimeout(() => { if (els.launching.classList.contains('out')) els.launching.hidden = true; }, 640);
   }
 
   function launch(game, opts = {}) {
+    if (!window.extras.kidsAllows(game)) return undefined;
+    if (window.extras.kidsOver()) { toast(t('kids.over'), 'error'); return undefined; }
     sfx.play('launch');
     // The web core cannot read .jma: always open it in classic Snes9x.
     const external = state.config.playMode === 'externo' || game.ext === 'JMA';
@@ -498,6 +552,10 @@
   }
 
   function openSettings() {
+    if (window.extras.kidsOn()) { window.extras.grownUp(reallyOpenSettings); return; }
+    reallyOpenSettings();
+  }
+  function reallyOpenSettings() {
     els.settings.hidden = false;
     sfx.play('open');
     settingsFocus = 0;
@@ -529,7 +587,11 @@
     const pause = $('#pause');
     const mainView = $('#pause-main');
     const slotsView = $('#pause-slots');
+    const videoView = $('#pause-video');
+    const cheatsView = $('#pause-cheats');
     const items = [...pause.querySelectorAll('.pause-item')];
+    let cheatList = [];
+    let cheatsFor = ''; // id of the game cheatList belongs to
     let game = null;
     let opts = {};
     let frame = null;
@@ -542,6 +604,7 @@
     let slotFocus = 0;
     let slotUrls = [];
     let speedMode = '';
+    let kidsTimer = null;
     let sramReady = false; // ignore in-game saves until the real save has been loaded
 
     const emu = () => frame?.contentWindow?.EJS_emulator || null;
@@ -549,6 +612,9 @@
     const isOpen = () => !root.hidden;
     const isPaused = () => !pause.hidden;
     const inSlots = () => isPaused() && !slotsView.hidden;
+    const subView = () => (!isPaused() ? null : !videoView.hidden ? videoView : !cheatsView.hidden ? cheatsView : null);
+    const subControls = (view) => [...view.querySelectorAll('button, input:not([type=file])')].filter((el) => !el.closest('[hidden]'));
+    const typing = () => document.activeElement?.tagName === 'INPUT' && document.activeElement.type !== 'checkbox';
 
     function accentColor() {
       return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#8b5cf6';
@@ -566,13 +632,15 @@
       showLaunching(g.title);
       // Extension-less ROMs get a ".sfc" suffix so the core recognises them.
       const rom = romUrl(g.path) + (g.noExt ? `/${g.id}.sfc` : '');
-      const q = new URLSearchParams({ rom, title: g.title, id: g.id, color: accentColor() });
+      const q = new URLSearchParams({ rom, title: g.title, id: g.id, color: accentColor(), lang: window.i18n.lang });
       frame = document.createElement('iframe');
       frame.title = g.title;
       frame.allow = 'fullscreen; gamepad; autoplay';
       frame.src = 'player.html?' + q.toString();
       stage.replaceChildren(frame);
       root.hidden = false;
+      sky?.run(false);
+      window.music.here(window.music.state.inGame);
       document.title = `${g.title} · PixelCouch`;
       if (state.config.fullscreen || state.config.uiMode === 'mando') api.toggleFullscreen(true);
       setTimeout(() => {
@@ -590,6 +658,17 @@
         const st = await api.readData('states', `${game.id}-auto`);
         if (st) { try { e.gameManager.loadState(st); } catch {} }
       }
+      applyProfile();
+      applyControls();
+      await loadCheats();
+      if (!frame) return;
+      placeSides();
+      clearInterval(kidsTimer);
+      kidsTimer = setInterval(async () => {
+        if (isPaused() || !isOpen()) return;
+        const left = await window.extras.kidsMinute();
+        if (left === 'over') { toast(t('kids.over'), 'error'); close(); } else if (left === 'five') toast(t('kids.five'));
+      }, 60000);
       hideLaunching();
       state.config.recents = await api.markPlayed(game.path);
       updateCounts();
@@ -618,6 +697,29 @@
       } catch { return null; }
     }
 
+    // ---- Animated sides ----
+    function placeSides() {
+      const el = $('#sides');
+      let aspect = 4 / 3;
+      try { aspect = gm().getVideoDimensions('aspect') || aspect; } catch {}
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      const pic = h * aspect;
+      const show = !!started && !!sides && state.config.frame !== false && w - pic > 16;
+      el.hidden = !show;
+      sides?.run(show);
+      if (!show) return;
+      // Half a pixel inside the picture, so no dark line is left between them.
+      sides.edges((w - pic) / 2 / w + 0.5 / w, (w + pic) / 2 / w - 0.5 / w);
+      sides.tint(hueRgb(hashHue(game.title), 0.7, 0.8));
+    }
+    new ResizeObserver(() => { if (isOpen() && started) placeSides(); }).observe(stage);
+    function applyControls() { try { frame?.contentWindow?.pixelInput?.set(window.extras.gameControls(game.id)); } catch {} }
+    function loadBytes(data) {
+      try { gm().loadState(data); sfx.play('select'); toast(t('toast.autoLoaded')); } catch { toast(t('toast.loadFail'), 'error'); }
+      setPaused(false);
+    }
+
     async function autoSave() {
       const g = gm();
       if (!g || !started) return;
@@ -639,6 +741,13 @@
         await sleep(250);
       }
       sramReady = false;
+      clearInterval(kidsTimer);
+      window.extras.close();
+      sides?.run(false);
+      $('#sides').hidden = true;
+      sky?.run(true);
+      window.music.here(true);
+      started = false;
       sfx.play('close');
       pause.hidden = true;
       stage.replaceChildren(); // fully destroys the emulator
@@ -658,13 +767,14 @@
       if (on) {
         if (!isPaused()) {
           setSpeed('');
+          try { frame.contentWindow.pixelInput.release(); } catch {}
           lastShot = await grabShot();
           e.pause?.(true);
           sfx.play('open');
         }
         pause.hidden = false;
         root.classList.remove('idle');
-        if (view === 'main') showMain(); else showSlots(view);
+        if (view === 'main') showMain(); else { showOnly(slotsView); showSlots(view); }
       } else {
         pause.hidden = true;
         sfx.play('close');
@@ -674,9 +784,180 @@
       }
     }
 
+    function showOnly(view) {
+      for (const v of [mainView, slotsView, videoView, cheatsView]) v.hidden = v !== view;
+    }
+
+    // ---- Picture profiles ----
+    const PROFILES = ['mejora', 'antiguo', 'curva', 'suave', 'original'];
+    const validProfile = (p) => (PROFILES.includes(p) ? p : '');
+    const currentProfile = () => validProfile(state.config.videoByGame?.[game.id]) || validProfile(state.config.videoProfile) || 'mejora';
+    const pixelVideo = () => frame?.contentWindow?.pixelVideo;
+
+    function applyProfile() {
+      try { pixelVideo()?.apply(currentProfile()); } catch (err) { console.warn('Picture profile failed', err); }
+    }
+
+    function showVideo() {
+      showOnly(videoView);
+      const now = currentProfile();
+      $('#profiles').replaceChildren(...PROFILES.map((name) => {
+        const btn = document.createElement('button');
+        btn.className = 'profile';
+        btn.dataset.profile = name;
+        btn.setAttribute('role', 'radio');
+        btn.setAttribute('aria-checked', String(name === now));
+        const art = document.createElement('i');
+        art.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('b');
+        label.textContent = t(`profile.${name}`);
+        const text = document.createElement('small');
+        text.textContent = t(`profile.${name}.d`);
+        btn.append(art, label, text);
+        btn.addEventListener('click', () => chooseProfile(name));
+        return btn;
+      }));
+      $(`#profiles [data-profile="${now}"]`).focus();
+    }
+
+    async function chooseProfile(name) {
+      sfx.play('select');
+      state.config = await api.setConfig({ videoByGame: { ...state.config.videoByGame, [game.id]: name } });
+      applyProfile();
+      showVideo();
+    }
+
+    async function profileForAll() {
+      const name = currentProfile();
+      state.config = await api.setConfig({ videoProfile: name, videoByGame: {} });
+      sfx.play('select');
+      toast(t('video.allDone', { p: t(`profile.${name}`) }));
+    }
+
+    // ---- Cheats ----
+    async function loadCheats() {
+      const id = game.id;
+      let list = [];
+      try {
+        const bytes = await api.readData('cheats', id);
+        if (bytes) list = window.cheats.clean(JSON.parse(new TextDecoder().decode(bytes)));
+      } catch (err) { console.warn('Cheats file could not be read', err); }
+      if (game?.id !== id) return;
+      cheatList = list;
+      cheatsFor = id;
+      applyCheats();
+    }
+
+    function applyCheats() {
+      const g = gm();
+      if (!g) return;
+      g.resetCheat();
+      cheatList.filter((c) => c.on).forEach((c, i) => g.setCheat(i, 1, c.code));
+    }
+
+    async function saveCheats() {
+      if (cheatsFor !== game.id) return;
+      applyCheats();
+      const ok = await api.writeData('cheats', game.id, new TextEncoder().encode(JSON.stringify(cheatList)));
+      if (!ok) toast(t('cheats.saveFail'), 'error');
+    }
+
+    function renderCheats() {
+      const box = $('#cheat-list');
+      if (!cheatList.length) {
+        const p = document.createElement('p');
+        p.className = 'view-note';
+        p.textContent = t('cheats.none');
+        box.replaceChildren(p);
+        return;
+      }
+      box.replaceChildren(...cheatList.map((c, i) => {
+        const row = document.createElement('div');
+        row.className = 'cheat-row';
+        const label = document.createElement('label');
+        label.className = 'toggle';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = c.on;
+        input.addEventListener('change', () => { c.on = input.checked; sfx.play('select'); saveCheats(); });
+        const sw = document.createElement('span');
+        sw.className = 'switch';
+        sw.setAttribute('aria-hidden', 'true');
+        const name = document.createElement('span');
+        name.className = 'cheat-name';
+        name.textContent = c.name;
+        const code = document.createElement('code');
+        code.textContent = c.code;
+        label.append(input, sw, name, code);
+        const del = document.createElement('button');
+        del.className = 'btn btn-ghost btn-sm';
+        del.textContent = '✕';
+        del.title = t('cheats.delete', { t: c.name });
+        del.setAttribute('aria-label', del.title);
+        del.addEventListener('click', () => {
+          cheatList.splice(i, 1);
+          sfx.play('back');
+          saveCheats();
+          renderCheats();
+          subControls(cheatsView)[0]?.focus();
+        });
+        row.append(label, del);
+        return row;
+      }));
+    }
+
+    function showCheats() {
+      showOnly(cheatsView);
+      $('#cheat-error').hidden = true;
+      renderCheats();
+      subControls(cheatsView)[0]?.focus();
+    }
+
+    function addCheat(e) {
+      e.preventDefault();
+      const code = window.cheats.normalizeCode($('#cheat-code').value);
+      $('#cheat-error').hidden = !!code;
+      if (!code) { sfx.play('error'); $('#cheat-code').focus(); return; }
+      const known = cheatList.find((c) => c.code === code);
+      if (known) known.on = true;
+      else cheatList = window.cheats.clean([...cheatList, { name: $('#cheat-name').value, code, on: true }]);
+      $('#cheat-form').reset();
+      sfx.play('save');
+      saveCheats();
+      renderCheats();
+      $('#cheat-name').focus();
+    }
+
+    async function importCheats(e) {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      const before = cheatList.length;
+      const text = file.size < 2 * 1024 * 1024 ? await file.text() : '';
+      if (!game) return;
+      cheatList = window.cheats.clean([...cheatList, ...window.cheats.parseFile(text)]);
+      const n = cheatList.length - before;
+      toast(n ? t('cheats.imported', { n }) : t('cheats.importNone'), n ? '' : 'error');
+      if (n) saveCheats();
+      renderCheats();
+    }
+
+    // Keyboard and controller movement inside Picture and Cheats.
+    function moveSub(delta) {
+      const list = subControls(subView());
+      if (!list.length) return;
+      const at = list.indexOf(document.activeElement);
+      const el = list[(at + delta + list.length) % list.length];
+      el.focus();
+      (el.type === 'checkbox' ? el.closest('label') : el).scrollIntoView({ block: 'nearest' });
+      sfx.play('move');
+    }
+
     function showMain() {
-      slotsView.hidden = true;
-      mainView.hidden = false;
+      showOnly(mainView);
+      const on = cheatList.filter((c) => c.on).length;
+      $('#pause-video-now').textContent = t(`profile.${currentProfile()}`);
+      $('#pause-cheats-now').textContent = on ? t('pause.cheatsOn', { n: on }) : '';
       focusIndex = Math.max(0, focusIndex);
       moveFocus(0);
     }
@@ -691,8 +972,8 @@
     // ---- Save slots ----
     async function showSlots(mode) {
       slotMode = mode;
-      mainView.hidden = true;
-      slotsView.hidden = false;
+      showOnly(slotsView);
+      $('#slots-trash').hidden = mode === 'save';
       $('#slots-label').textContent = t(mode === 'save' ? 'slots.save' : 'slots.load');
       $('#slots-title').textContent = t(mode === 'save' ? 'slots.saveTitle' : 'slots.loadTitle');
       slotUrls.forEach(URL.revokeObjectURL);
@@ -794,6 +1075,9 @@
         case 'save': return showSlots('save');
         case 'load': return showSlots('load');
         case 'restart': gm()?.restart(); toast(t('toast.restarted')); return setPaused(false);
+        case 'video': return showVideo();
+        case 'buttons': return window.extras.controlsPage(game);
+        case 'cheats': return showCheats();
         case 'controls': return openControls();
         case 'exit': return close();
       }
@@ -812,6 +1096,7 @@
         } catch {}
       }
       speedMode = mode;
+      try { pixelVideo()?.hold(!!mode); } catch {}
       const pill = $('#speed');
       pill.hidden = !mode;
       if (mode) {
@@ -846,17 +1131,18 @@
       if (!down) return;
       if (key === 'Escape') {
         e.preventDefault?.();
-        if (inSlots()) { sfx.play('back'); showMain(); } else setPaused(!isPaused());
+        if (inSlots() || subView()) { sfx.play('back'); showMain(); } else setPaused(!isPaused());
         return;
       }
       if (key === 'F11') { e.preventDefault?.(); api.toggleFullscreen(); return; }
       if (key === 'F5') { e.preventDefault?.(); quickSave(); return; }
       if (key === 'F8') { e.preventDefault?.(); if (!isPaused()) loadFromSlot('1'); return; }
       if (!isPaused()) return;
+      if (typing() && (key === 'ArrowLeft' || key === 'ArrowRight')) return; // move inside the text
       const delta = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 }[key];
       if (delta === undefined) return;
       e.preventDefault?.();
-      if (inSlots()) moveSlot(delta); else moveFocus(delta);
+      if (inSlots()) moveSlot(delta); else if (subView()) moveSub(delta); else moveFocus(delta);
     }
 
     // Controller.
@@ -877,6 +1163,13 @@
         else if (name === 'RIGHT' || name === 'DOWN') moveSlot(1);
         else if (name === 'A') slotButtons[slotFocus]?.click();
         else if (name === 'B') { sfx.play('back'); showMain(); }
+        return;
+      }
+      if (subView()) {
+        if (name === 'LEFT' || name === 'UP') moveSub(-1);
+        else if (name === 'RIGHT' || name === 'DOWN') moveSub(1);
+        else if (name === 'A' && type === 'press') document.activeElement?.click();
+        else if (name === 'B' && type === 'press') { sfx.play('back'); showMain(); }
         return;
       }
       if (name === 'UP') moveFocus(-1);
@@ -904,7 +1197,13 @@
     });
     pause.addEventListener('click', (e) => { if (e.target === pause) setPaused(false); });
     root.addEventListener('mousemove', wake);
+    $('#slots-trash').addEventListener('click', () => { sfx.play('select'); window.extras.trash(game, loadBytes); });
     $('#slots-back').addEventListener('click', () => { sfx.play('back'); showMain(); });
+    $$('.sub-back').forEach((b) => b.addEventListener('click', () => { sfx.play('back'); showMain(); }));
+    $('#video-all').addEventListener('click', profileForAll);
+    $('#cheat-form').addEventListener('submit', addCheat);
+    $('#cheat-import').addEventListener('click', () => $('#cheat-file').click());
+    $('#cheat-file').addEventListener('change', importCheats);
     $('#player-back').addEventListener('click', () => close());
     $('#player-menu').addEventListener('click', () => setPaused(true));
     $('#player-save').addEventListener('click', () => setPaused(true, 'save'));
@@ -917,10 +1216,11 @@
       if (msg.type === 'started') onStarted();
       else if (msg.type === 'sram' && game && sramReady) api.writeData('saves', game.id, msg.data);
       else if (msg.type === 'key') onKey({ key: msg.key }, msg.down !== false);
+      else if (msg.type === 'video' && msg.level > 0) toast(t('video.lighter'));
       else if (msg.type === 'error' && !started) fail(t('toast.openFail', { m: msg.message }));
     });
 
-    return { open, close, isOpen, onKey, onPad, act };
+    return { open, close, isOpen, onKey, onPad, act, applyControls, placeSides, focusPause: () => { if (isPaused() && !mainView.hidden) moveFocus(0); } };
   })();
 
   // ---------- Library events ----------
@@ -967,8 +1267,27 @@
   $$('.theme-chip').forEach((chip) => chip.addEventListener('click', async () => { applyConfig(await api.setConfig({ theme: chip.dataset.theme })); sfx.play('select'); }));
   api.onFullscreen?.(() => requestAnimationFrame(() => highlight(false)));
 
+  // ---------- Panel pages ----------
+  window.extras.init({
+    api, state, sfx, toast, launch, render,
+    setConfig: async (patch) => { state.config = await api.setConfig(patch); return state.config; },
+    toggleFavorite: (g) => { const i = state.visible.indexOf(g); toggleFavorite(g, els.grid.children[i]?.querySelector('.fav')); },
+    openCollection: (n) => setView(`col:${n}`),
+    collectionRemoved: (n) => { if (state.view === `col:${n}`) setView('all'); },
+    applyControls: () => player.applyControls(),
+    kidsChanged: () => { applyConfig(state.config); setView('all'); renderHero(); },
+    closed: () => { if (player.isOpen()) player.focusPause(); else highlight(false); },
+  });
+  $('#open-music').addEventListener('click', () => { sfx.play('select'); window.extras.music(); });
+  $('#open-collections').addEventListener('click', () => window.extras.collections());
+  for (const [id, run] of [['#set-music', () => window.extras.music()], ['#set-kids', () => window.extras.kidsPage()], ['#set-backup', () => window.extras.backup()]]) {
+    $(id).addEventListener('click', () => { closeSettings(); run(); });
+  }
+  $('#set-frame').addEventListener('change', async (e) => applyConfig(await api.setConfig({ frame: e.target.checked })));
+
   // ---------- Keyboard ----------
   document.addEventListener('keydown', (e) => {
+    if (window.extras.onKey(e)) return;
     if (player.isOpen()) { if (els.launching.hidden) player.onKey(e, true); return; }
     if (els.app.hidden || !els.launching.hidden) return;
     if (!els.settings.hidden) { if (e.key === 'Escape') closeSettings(); return; }
@@ -1006,12 +1325,13 @@
       if (game) toggleFavorite(game, els.grid.children[state.selected]?.querySelector('.fav'));
     }
   });
-  document.addEventListener('keyup', (e) => { if (player.isOpen()) player.onKey(e, false); });
+  document.addEventListener('keyup', (e) => { if (player.isOpen() && !window.extras.isOpen()) player.onKey(e, false); });
 
   // ---------- Controller ----------
   pad.on((ev) => {
     if (ev.type === 'connected') { if (state.config?.uiMode !== 'mando') toast(t('toast.padConnected')); return; }
     if (ev.type === 'disconnected') return;
+    if (window.extras.onPad(ev)) return;
     if (player.isOpen()) { if (els.launching.hidden) player.onPad(ev); return; }
     if (ev.type === 'release' || !els.launching.hidden) return;
     const { name } = ev;
@@ -1047,62 +1367,67 @@
         break;
       case 'LB': case 'RB': {
         const i = VIEWS.indexOf(state.view);
-        setView(VIEWS[(i + (name === 'RB' ? 1 : -1) + VIEWS.length) % VIEWS.length]);
+        setView(VIEWS[(Math.max(0, i) + (name === 'RB' ? 1 : -1) + VIEWS.length) % VIEWS.length]);
         sfx.play('move');
         break;
       }
       case 'START': openSettings(); break;
+      case 'SELECT': if (game) window.extras.game(game); break;
     }
   });
 
-  // ---------- Animated background: floating pixel stars ----------
+  // ---------- Living background ----------
+  let sky = null;
+  let sides = null;
+  const hueRgb = (h, sat = 0.72, val = 0.62) => {
+    const f = (n) => { const k = (n + h / 60) % 6; return val - val * sat * Math.max(0, Math.min(k, 4 - k, 1)); };
+    return [f(5), f(3), f(1)];
+  };
+  function gameTint(g) {
+    const theme = document.documentElement.dataset.theme;
+    if (!g) return null;
+    if (theme === 'portatil') return [0.19, 0.38, 0.19];
+    if (theme === 'medianoche') return hueRgb(hashHue(g.title), 0.7, 0.27);
+    return theme === 'consola' ? hueRgb(hashHue(g.title), 0.45, 0.9) : hueRgb(hashHue(g.title));
+  }
+  const tintSky = () => sky?.tint(gameTint(state.visible[state.selected]));
   function startBackground() {
-    const canvas = $('#bg');
-    const ctx = canvas.getContext('2d');
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let w, h, stars;
-    const resize = () => {
-      w = canvas.width = innerWidth * devicePixelRatio;
-      h = canvas.height = innerHeight * devicePixelRatio;
-      canvas.style.width = innerWidth + 'px';
-      canvas.style.height = innerHeight + 'px';
-      stars = Array.from({ length: Math.round((innerWidth * innerHeight) / 9000) }, () => ({
-        x: Math.random() * w, y: Math.random() * h,
-        s: (Math.random() < 0.15 ? 3 : Math.random() < 0.5 ? 2 : 1) * devicePixelRatio,
-        v: (0.08 + Math.random() * 0.25) * devicePixelRatio,
-        t: Math.random() * Math.PI * 2,
-      }));
-    };
-    resize();
-    addEventListener('resize', resize);
-    const draw = () => {
-      // No need to animate the background while playing.
-      if (!player.isOpen()) {
-        const rgb = getComputedStyle(document.documentElement).getPropertyValue('--star').trim() || '255,255,255';
-        ctx.clearRect(0, 0, w, h);
-        for (const st of stars) {
-          if (!reduce) { st.y -= st.v; st.t += 0.02; if (st.y < -4) { st.y = h + 4; st.x = Math.random() * w; } }
-          ctx.fillStyle = `rgba(${rgb}, ${0.25 + Math.sin(st.t) * 0.2})`;
-          ctx.fillRect(Math.round(st.x), Math.round(st.y), st.s, st.s);
-        }
-      }
-      if (!reduce && !document.hidden) requestAnimationFrame(draw);
-    };
-    draw();
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !reduce) draw(); });
+    sky = window.makeSky($('#bg'), 'sky');
+    sides = window.makeSky($('#sides'), 'sides');
+    sky?.run(true);
   }
 
   // ---------- Startup ----------
   async function init() {
     startBackground();
-    applyConfig(await api.getConfig());
+    const config = await api.getConfig();
+    window.music.init(config.music, (m) => api.setConfig({ music: m }).then((c) => { if (c) state.config = c; }));
+    applyConfig(config);
+    // Welcome screen (not in the demo used for screenshots).
+    const seen = performance.now();
+    if (window.launcher && config.romFolder) {
+      els.launchTitle.className = 'word';
+      els.launchTitle.innerHTML = 'Pixel<b>Couch</b>';
+      $('.launch-label').textContent = t('splash.text');
+      els.launching.classList.remove('out');
+      els.launching.hidden = false;
+      sfx.play('start');
+    }
+    const endSplash = async () => {
+      if (els.launching.hidden) return;
+      await sleep(Math.max(0, 1900 - (performance.now() - seen)));
+      hideLaunching();
+      setTimeout(() => { $('.launch-label').textContent = t('launch.label'); els.launchTitle.className = ''; }, 700);
+      window.music.here(true);
+    };
     if (state.config.uiMode === 'mando') api.toggleFullscreen(true);
     if (!state.config.romFolder) {
       els.welcome.hidden = false;
       return;
     }
     showApp();
-    await loadGames({ quiet: true });
+    try { await loadGames({ quiet: true }); } finally { await endSplash(); }
+    if (!window.launcher) window.music.here(false);
   }
 
   init();
@@ -1132,7 +1457,7 @@
       'Jungle Rumble (USA)', 'Frost Fortress (Europe)', 'Retro Rally DX [HACK]', 'Wizard Tower (USA)',
     ];
     const regions = { USA: 'USA', Europe: 'EUR', Japan: 'JPN', World: 'WORLD', Spain: 'ESP' };
-    const cfg = { romFolder: 'D:\\Games\\SNES', emulatorPath: '', playMode: 'integrado', uiMode: 'pc', lang: 'auto', sounds: true, fullscreen: false, hideMenu: false, theme: 'galaxia', favorites: [], recents: [] };
+    const cfg = { romFolder: 'D:\\Games\\SNES', emulatorPath: '', playMode: 'integrado', uiMode: 'pc', lang: 'auto', sounds: true, fullscreen: false, hideMenu: false, theme: 'galaxia', favorites: [], recents: [], videoProfile: 'mejora', videoByGame: {} };
     const params = new URLSearchParams(location.search);
     if (params.get('theme')) cfg.theme = params.get('theme');
     if (params.get('ui')) cfg.uiMode = params.get('ui');
@@ -1147,8 +1472,9 @@
         folder: i % 3 === 0 ? 'RPG' : '', cover: demoArt(title, hashHue(title), true), id: String(i).padStart(16, '0'),
       };
     });
-    cfg.recents = [games[0].path, games[3].path];
-    cfg.favorites = [games[0].path, games[4].path, games[10].path];
+    cfg.recents = [games[0].id, games[3].id];
+    cfg.favorites = [games[0].id, games[4].id, games[10].id];
+    const played = (p) => { const { id } = games.find((g) => g.path === p); return (cfg.recents = [id, ...cfg.recents.filter((x) => x !== id)]); };
     const enc = (s) => new TextEncoder().encode(s);
     return {
       getConfig: async () => cfg,
@@ -1156,13 +1482,17 @@
       pickRomFolder: async () => cfg,
       scanRoms: async () => ({ ok: true, games }),
       pickEmulator: async () => cfg,
-      launchExternal: async (p) => { cfg.recents = [p, ...cfg.recents.filter((x) => x !== p)]; return { ok: true, recents: cfg.recents }; },
-      markPlayed: async (p) => (cfg.recents = [p, ...cfg.recents.filter((x) => x !== p)]),
+      launchExternal: async (p) => ({ ok: true, recents: played(p) }),
+      markPlayed: async (p) => played(p),
       readData: async (kind, key) => (kind === 'shots' ? enc(demoArt('', (parseInt(key.slice(-1), 10) || 3) * 47, false)) : null),
       writeData: async () => true,
       classicSram: async () => null,
       listSlots: async () => ['auto', '1', '2', '3', '4'].map((slot, i) => ({ slot, exists: i < 3, time: Date.now() - (i + 1) * 3_600_000 })),
       toggleFullscreen: async () => false,
+      trashList: async () => [],
+      trashRead: async () => null,
+      kidsCheck: async () => true,
+      kidsSetPin: async () => true,
     };
   }
 

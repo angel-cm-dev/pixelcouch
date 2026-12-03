@@ -5,6 +5,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { pathToFileURL } = require('url');
+const saves = require('./backup');
 
 const ROM_EXTENSIONS = new Set(['.sfc', '.smc', '.fig', '.swc', '.bs', '.st', '.zip', '.jma']);
 const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp'];
@@ -31,21 +32,41 @@ const defaultConfig = {
   lang: 'auto', // 'auto' | 'en' | 'es'
   sounds: true,
   uiMode: 'pc', // 'pc' (mouse & keyboard) or 'mando' (controller, big screen)
-  favorites: [],
-  recents: [],
+  videoProfile: 'mejora', // default picture profile, see renderer/video.js
+  videoByGame: {}, // game id -> profile
+  frame: true, // animated sides beside the game
+  music: {}, // see renderer/music.js
+  collections: null, // name -> game ids
+  controls: {}, // game id -> buttons and turbo
+  kids: {}, // kids mode
+  favorites: [], // game ids
+  recents: [], // game ids
 };
 
-function loadConfig() {
+// Every save keeps the previous good file as config.json.bak, and a damaged file falls back to it.
+function readConfigFile(file) {
   try {
-    return { ...defaultConfig, ...JSON.parse(fs.readFileSync(configPath(), 'utf8')) };
-  } catch {
-    return { ...defaultConfig };
-  }
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
+  } catch { return null; }
+}
+
+function loadConfig() {
+  const saved = readConfigFile(configPath()) || readConfigFile(configPath() + '.bak') || {};
+  const cfg = { ...defaultConfig, ...saved };
+  for (const key of ['favorites', 'recents']) if (!Array.isArray(cfg[key])) cfg[key] = [];
+  if (!cfg.videoByGame || typeof cfg.videoByGame !== 'object') cfg.videoByGame = {};
+  return cfg;
 }
 
 function saveConfig(cfg) {
-  fs.mkdirSync(path.dirname(configPath()), { recursive: true });
-  fs.writeFileSync(configPath(), JSON.stringify(cfg, null, 2));
+  const file = configPath();
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  // Only a readable file may become the backup.
+  if (readConfigFile(file)) fs.copyFileSync(file, file + '.bak');
+  // Write aside, then swap: a crash midway never leaves a half-written file.
+  fs.writeFileSync(file + '.tmp', JSON.stringify(cfg, null, 2));
+  fs.renameSync(file + '.tmp', file);
 }
 
 // Early builds were called "Snes9x Launcher": move their settings and saves over once.
@@ -121,57 +142,93 @@ function cleanName(fileName) {
   return { title: title || base, region, hack };
 }
 
-function findCover(dir, baseName) {
-  const candidates = [dir, path.join(dir, 'covers'), path.join(dir, 'portadas'), path.join(dir, 'boxart')];
-  for (const d of candidates) {
+// Reads each folder once and remembers its file names, so looking for covers costs no extra disk access.
+function folderReader() {
+  const cache = new Map();
+  return (dir) => {
+    if (!cache.has(dir)) {
+      cache.set(dir, fs.promises.readdir(dir, { withFileTypes: true })
+        .then((entries) => ({ entries, files: new Map(entries.filter((e) => !e.isDirectory()).map((e) => [e.name.toLowerCase(), e.name])) }))
+        .catch(() => ({ entries: [], files: new Map() })));
+    }
+    return cache.get(dir);
+  };
+}
+
+async function findCover(readFolder, dir, baseName) {
+  for (const d of [dir, path.join(dir, 'covers'), path.join(dir, 'portadas'), path.join(dir, 'boxart')]) {
+    const { files } = await readFolder(d);
     for (const ext of IMAGE_EXTENSIONS) {
-      const p = path.join(d, baseName + ext);
-      if (fs.existsSync(p)) return p;
+      const name = files.get((baseName + ext).toLowerCase());
+      if (name) return path.join(d, name);
     }
   }
   return '';
 }
 
-function scanFolder(root) {
+// Stable id (name + size): saves, favorites and cheats survive moving the folder.
+const gameId = (fileName, size) => crypto.createHash('sha1').update(`${fileName.toLowerCase()}:${size}`).digest('hex').slice(0, 16);
+const GAME_ID = /^[a-f0-9]{16}$/;
+
+async function scanFolder(root) {
   const games = [];
-  const walk = (dir, depth) => {
-    let entries;
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
-    for (const entry of entries) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (depth < MAX_DEPTH && !entry.name.startsWith('.')) walk(full, depth + 1);
-        continue;
-      }
-      // Extension-less files count only if their size looks like a SNES ROM (whole KB, with or without a 512-byte header).
-      const realExt = path.extname(entry.name).toLowerCase();
-      const ext = /^\.[a-z0-9+]{1,4}$/.test(realExt) && !/^\.\d+$/.test(realExt) ? realExt : '';
-      let size = 0;
-      try { size = fs.statSync(full).size; } catch {}
-      const looksLikeRom = (s) => s >= 128 * 1024 && s <= 8 * 1024 * 1024 + 512 && (s % 1024 === 0 || s % 1024 === 512);
-      const noExt = ext === '' && !/^\.\d+$/.test(realExt) && looksLikeRom(size);
-      if (!ROM_EXTENSIONS.has(ext) && !noExt) continue;
-      const baseName = ext ? entry.name.slice(0, -ext.length) : entry.name;
-      const { title, region, hack } = cleanName(entry.name);
-      games.push({
-        path: full,
-        file: entry.name,
-        title,
-        region,
-        hack: hack || /hack/i.test(path.relative(root, dir)),
-        ext: noExt ? 'ROM' : ext.slice(1).toUpperCase(),
-        noExt,
-        size,
-        folder: path.relative(root, dir),
-        cover: findCover(dir, baseName),
-        // Stable id (name + size): saves survive moving the folder.
-        id: crypto.createHash('sha1').update(`${entry.name.toLowerCase()}:${size}`).digest('hex').slice(0, 16),
-      });
-    }
+  const readFolder = folderReader();
+  const looksLikeRom = (s) => s >= 128 * 1024 && s <= 8 * 1024 * 1024 + 512 && (s % 1024 === 0 || s % 1024 === 512);
+  const addFile = async (dir, entry) => {
+    // Extension-less files count only if their size looks like a SNES ROM (whole KB, with or without a 512-byte header).
+    const realExt = path.extname(entry.name).toLowerCase();
+    const ext = /^\.[a-z0-9+]{1,4}$/.test(realExt) && !/^\.\d+$/.test(realExt) ? realExt : '';
+    if (ext && !ROM_EXTENSIONS.has(ext)) return;
+    const full = path.join(dir, entry.name);
+    let size = 0;
+    try { size = (await fs.promises.stat(full)).size; } catch {}
+    const noExt = ext === '' && !/^\.\d+$/.test(realExt) && looksLikeRom(size);
+    if (!ext && !noExt) return;
+    const baseName = ext ? entry.name.slice(0, -ext.length) : entry.name;
+    const { title, region, hack } = cleanName(entry.name);
+    const cover = await findCover(readFolder, dir, baseName);
+    games.push({
+      path: full,
+      file: entry.name,
+      title,
+      region,
+      hack: hack || /hack/i.test(path.relative(root, dir)),
+      ext: noExt ? 'ROM' : ext.slice(1).toUpperCase(),
+      noExt,
+      size,
+      folder: path.relative(root, dir),
+      cover,
+      id: gameId(entry.name, size),
+    });
   };
-  walk(root, 0);
-  games.sort((a, b) => a.title.localeCompare(b.title));
+  const walk = async (dir, depth) => {
+    const { entries } = await readFolder(dir);
+    await Promise.all(entries.map((entry) => {
+      if (!entry.isDirectory()) return addFile(dir, entry);
+      return depth < MAX_DEPTH && !entry.name.startsWith('.') ? walk(path.join(dir, entry.name), depth + 1) : null;
+    }));
+  };
+  await walk(root, 0);
+  games.sort((a, b) => a.title.localeCompare(b.title) || a.path.localeCompare(b.path));
   return games;
+}
+
+// Version 1.0 stored favorites and recents as file paths: turn them into ids.
+// Paths that match nothing yet (say, an unplugged drive) are kept for a later scan.
+function migratePathsToIds(games) {
+  let changed = false;
+  for (const key of ['favorites', 'recents']) {
+    const next = config[key].map((entry) => {
+      if (GAME_ID.test(entry)) return entry;
+      const name = String(entry).split(/[\\/]/).pop();
+      const sameName = games.filter((g) => g.file === name);
+      const hit = games.find((g) => g.path === entry) || (sameName.length === 1 ? sameName[0] : null);
+      return hit ? hit.id : entry;
+    });
+    const unique = [...new Set(next)];
+    if (JSON.stringify(unique) !== JSON.stringify(config[key])) { config[key] = unique; changed = true; }
+  }
+  if (changed) saveConfig(config);
 }
 
 // ---------- app:// protocol ----------
@@ -204,7 +261,7 @@ async function handleAppRequest(request) {
 // ---------- Saves (SRAM, state slots and screenshots) ----------
 // key = game id, or "id-auto" / "id-1".."id-4" for slots.
 const SAFE_KEY = /^[a-f0-9]{16}(-(auto|[1-4]))?$/;
-const DATA_EXT = { saves: '.srm', states: '.state', shots: '.png' };
+const DATA_EXT = { saves: '.srm', states: '.state', shots: '.png', cheats: '.json' };
 const SLOTS = ['auto', '1', '2', '3', '4'];
 function dataFile(kind, key) {
   if (!DATA_EXT[kind] || typeof key !== 'string' || !SAFE_KEY.test(key)) return null;
@@ -302,7 +359,7 @@ async function fetchCovers(send) {
   if (coversRunning) return { ok: false, reason: 'busy' };
   coversRunning = true;
   try {
-    const games = scanFolder(config.romFolder).filter((g) => !g.cover);
+    const games = (await scanFolder(config.romFolder)).filter((g) => !g.cover);
     if (!games.length) return { ok: true, found: 0, missing: 0, total: 0 };
     send({ phase: 'index', done: 0, total: games.length });
     const match = buildMatcher(await loadThumbIndex());
@@ -390,7 +447,8 @@ function createWindow() {
 }
 
 function recordRecent(romPath) {
-  config.recents = [romPath, ...config.recents.filter((p) => p !== romPath)].slice(0, 12);
+  const id = gameId(path.basename(romPath), fs.statSync(romPath).size);
+  config.recents = [id, ...config.recents.filter((p) => p !== id)].slice(0, 12);
   saveConfig(config);
   return config.recents;
 }
@@ -406,10 +464,57 @@ app.whenReady().then(() => {
 
   protocol.handle('app', handleAppRequest);
 
+  // The PIN of kids mode is kept apart, only as a salted hash, and never sent to the interface.
+  const pinFile = () => path.join(app.getPath('userData'), 'kids-pin.json');
+  const pinHash = (pin, salt) => crypto.scryptSync(String(pin), salt, 32);
+  let pinWrong = 0;
+  let pinWait = 0;
+  ipcMain.handle('kids:setPin', (_e, pin) => {
+    if (!/^\d{4,8}$/.test(pin) || config.kids?.on) return false;
+    const salt = crypto.randomBytes(16).toString('hex');
+    fs.writeFileSync(pinFile(), JSON.stringify({ salt, hash: pinHash(pin, salt).toString('hex') }));
+    return true;
+  });
+  ipcMain.handle('kids:check', (_e, pin) => {
+    if (Date.now() < pinWait) return false;
+    try {
+      const { salt, hash } = JSON.parse(fs.readFileSync(pinFile(), 'utf8'));
+      const ok = crypto.timingSafeEqual(pinHash(pin, salt), Buffer.from(hash, 'hex'));
+      pinWrong = ok ? 0 : pinWrong + 1;
+      if (pinWrong >= 5) { pinWrong = 0; pinWait = Date.now() + 60000; }
+      return ok;
+    } catch { return false; }
+  });
+
+  ipcMain.handle('trash:list', (_e, id) => (GAME_ID.test(id) ? saves.trashList(app.getPath('userData'), id) : []));
+  ipcMain.handle('trash:read', (_e, name, ext) => saves.trashRead(app.getPath('userData'), String(name), ext));
+
+  ipcMain.handle('backup:save', async () => {
+    const res = await dialog.showSaveDialog(mainWindow, {
+      defaultPath: path.join(app.getPath('documents'), `PixelCouch-${new Date().toLocaleDateString('sv')}.zip`),
+      filters: [{ name: 'PixelCouch', extensions: ['zip'] }],
+    });
+    if (res.canceled || !res.filePath) return null;
+    try {
+      const { zip, count } = saves.backup(app.getPath('userData'));
+      fs.writeFileSync(res.filePath, zip);
+      return { ok: true, count };
+    } catch (err) { console.warn('[pixelcouch] backup', err); return { ok: false }; }
+  });
+  ipcMain.handle('backup:load', async () => {
+    const res = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'PixelCouch', extensions: ['zip'] }] });
+    if (res.canceled || !res.filePaths[0]) return null;
+    try {
+      if (fs.statSync(res.filePaths[0]).size > 400 * 1048576) return { ok: false };
+      const count = saves.restore(app.getPath('userData'), fs.readFileSync(res.filePaths[0]));
+      return { ok: count > 0, count };
+    } catch (err) { console.warn('[pixelcouch] restore', err); return { ok: false }; }
+  });
+
   ipcMain.handle('config:get', () => config);
 
   ipcMain.handle('config:set', (_e, patch) => {
-    const allowed = ['fullscreen', 'hideMenu', 'theme', 'favorites', 'playMode', 'sounds', 'uiMode', 'lang'];
+    const allowed = ['fullscreen', 'hideMenu', 'theme', 'favorites', 'playMode', 'sounds', 'uiMode', 'lang', 'videoProfile', 'videoByGame', 'frame', 'music', 'collections', 'controls', 'kids'];
     for (const key of allowed) if (key in patch) config[key] = patch[key];
     saveConfig(config);
     return config;
@@ -428,9 +533,11 @@ app.whenReady().then(() => {
     return config;
   });
 
-  ipcMain.handle('roms:scan', () => {
-    if (!config.romFolder || !fs.existsSync(config.romFolder)) return { ok: false, games: [] };
-    return { ok: true, games: scanFolder(config.romFolder) };
+  ipcMain.handle('roms:scan', async () => {
+    if (!config.romFolder || !fs.existsSync(config.romFolder)) return { ok: false, games: [], config };
+    const games = await scanFolder(config.romFolder);
+    migratePathsToIds(games);
+    return { ok: true, games, config };
   });
 
   ipcMain.handle('emulator:pick', async () => {
@@ -463,7 +570,7 @@ app.whenReady().then(() => {
   });
 
   ipcMain.handle('game:played', (_e, romPath) => {
-    if (!isInside(config.romFolder, romPath)) return config.recents;
+    if (!isInside(config.romFolder, romPath) || !fs.existsSync(romPath)) return config.recents;
     return recordRecent(romPath);
   });
 
@@ -476,6 +583,7 @@ app.whenReady().then(() => {
   ipcMain.handle('data:write', (_e, kind, key, bytes) => {
     const file = dataFile(kind, key);
     if (!file || !(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > 64 * 1024 * 1024) return false;
+    if (kind === 'states') saves.keepReplaced(app.getPath('userData'), key); // the old one goes to the trash
     fs.writeFileSync(file, Buffer.from(bytes));
     return true;
   });
