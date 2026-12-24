@@ -381,5 +381,5 @@ window.plus = (() => {
     p.end();
   }
 
-  return { init(tools) { x = tools; }, guide, guideCovers, guidePad, today, notes, runs, begin, running, finished };
+  return { init(tools) { x = tools; }, guide, guideCovers, guidePad, today, notes, openNote, readNotes, runs, oneRun, readRuns, isPal, begin, running, finished };
 })();

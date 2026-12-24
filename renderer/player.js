@@ -42,7 +42,13 @@
   const forward = (down) => (e) => {
     const m = !HANDLED.has(e.key) && !e.ctrlKey && macros.find((o) => o.key?.code === e.keyCode);
     if (m) { e.preventDefault(); e.stopPropagation(); if (down && !e.repeat) playMacro(m); return; }
-    if (!HANDLED.has(e.key) || e.altKey) return; // Alt+F4 closes the window
+    if (!HANDLED.has(e.key)) { // keys of the game: they count even when the engine has lost the focus
+      const emu = window.EJS_emulator;
+      const box = emu?.elements?.parent;
+      if (box && emu.started && !box.contains(e.target)) { box.focus(); emu.keyChange(e); }
+      return;
+    }
+    if (e.altKey) return; // Alt+F4 closes the window
     e.preventDefault();
     e.stopPropagation();
     if (down && e.repeat) return;
@@ -67,6 +73,57 @@
     const file = `${dir}/${base}.srm`;
     if (FS.analyzePath(file).exists) FS.unlink(file);
     FS.writeFile(file, bytes);
+  }
+
+  // ---- Rhythm: one frame of the game every 1/60 s, in step with the screen ----
+  // Waiting for the sound gives 60 frames a second but uneven ones (8, 33, 16 ms…), and that looks like stutter.
+  // Here the screen sets the pace and the engine stretches the sound a little (less than 1 %) to follow it.
+  const pace = { fast: false, slow: 1, refresh: 0, due: 0, seen: [], last: 0, used: false };
+  const nextPaint = window.requestAnimationFrame.bind(window);
+  function measure(t) {
+    if (pace.last) { pace.seen.push(t - pace.last); if (pace.seen.length > 60) pace.seen.shift(); }
+    pace.last = t;
+    if (pace.seen.length < 20) return;
+    const list = [...pace.seen].sort((a, b) => a - b);
+    pace.refresh = list[list.length >> 1];
+  }
+  nextPaint(function watch(t) { measure(t); nextPaint(watch); });
+  /** Time of one frame: a whole number of screen updates when the screen allows it (60, 120, 180, 240 Hz). */
+  function frameTime() {
+    const game = 1000 / 60;
+    const n = Math.max(1, Math.round(game / (pace.refresh || game)));
+    const whole = n * pace.refresh;
+    const even = Math.abs(whole - game) < game * 0.012;
+    return { even, ms: (even ? whole : 1000 / 60.0988) * pace.slow };
+  }
+  function paced(run) {
+    return function look(t) {
+      if (pace.fast) { pace.due = 0; run(t); return; }
+      const { even, ms } = frameTime();
+      const slack = (pace.refresh || 8) / 2;
+      if (!pace.due || t - pace.due > 100) pace.due = t; // first frame, or the window was away
+      if (t + slack < pace.due) { nextPaint(look); return; }
+      const late = t - pace.due;
+      pace.due = (even && late < ms * 0.75 ? t : pace.due) + ms;
+      run(t);
+    };
+  }
+  window.requestAnimationFrame = (f) => {
+    if (f?.name !== 'MainLoop_runner') return nextPaint(f);
+    pace.used = true;
+    const look = paced(f);
+    // One frame behind: it is made up for at once, so the sound does not run out.
+    if (!pace.fast && pace.due && performance.now() - pace.due > 1000 / 60 && performance.now() - pace.due < 100) { const c = new MessageChannel(); c.port1.onmessage = () => look(performance.now()); c.port2.postMessage(0); return 0; }
+    return nextPaint(look);
+  };
+  function followSpeeds(f) {
+    const { toggleFastForward, toggleSlowMotion, setSlowMotionRatio } = f;
+    let ratio = 3;
+    let slow = false;
+    const set = () => { pace.slow = slow ? ratio : 1; pace.due = 0; };
+    f.toggleFastForward = (on) => { pace.fast = !!on; pace.due = 0; return toggleFastForward(on); };
+    f.toggleSlowMotion = (on) => { slow = !!on; set(); return toggleSlowMotion(on); };
+    f.setSlowMotionRatio = (v) => { ratio = v; set(); return setSlowMotionRatio(v); };
   }
 
   // Android needs a bigger sound buffer: with the default one the game keeps waiting for the audio and slows down.
@@ -199,13 +256,50 @@
   }
 
   // ---- Volume, speeds and frame by frame ----
+  let isMario = null;
+  function marioWorld(emu) {
+    if (isMario === null) try { isMario = window.pixelEngine.isMarioWorld(emu.gameManager.FS.readFile(emu.fileName)); } catch { isMario = false; }
+    return isMario;
+  }
   function applyPlay(emu, s) {
     volume = s.volume / 100;
     emu.volume = volume;
     emu.setVolume(volume);
     emu.gameManager.functions.setFastForwardRatio(s.ff);
     emu.gameManager.functions.setSlowMotionRatio(s.slow);
+    const mario = marioWorld(emu);
+    help.on = s.smooth === 'on' || (s.smooth === 'auto' && mario);
+    help.mode = '';
+    give(emu, help.on ? 'light' : 'disabled');
   }
+  // The real console ran out of time with many enemies and the game went at half speed. This gives it the time it lacked.
+  // The strong help stops many games while they load their music, so it is only given in the middle of a crowd.
+  const help = { on: false, mode: '', ram: -1, tries: 0, frame: -1, calm: 0 };
+  function give(emu, mode) {
+    if (mode === help.mode) return;
+    help.mode = mode;
+    emu.gameManager.setVariable('snes9x_overclock_cycles', mode);
+  }
+  function checkCrowd() {
+    requestAnimationFrame(checkCrowd);
+    const emu = window.EJS_emulator;
+    if (!help.on || !isMario || !emu?.started || emu.paused) return;
+    const n = emu.gameManager.functions.getFrameNum();
+    if (n === help.frame) return;
+    help.frame = n;
+    if (help.ram < 0) {
+      if (n < 60 || help.tries > 8 || n % 60) return;
+      help.tries++;
+      help.ram = locate(emu);
+      if (help.ram < 0) return;
+    }
+    const heap = emu.Module.HEAPU8;
+    const peek = (a) => heap[help.ram + a];
+    if (window.pixelEngine.crowded(peek)) { if (n >= help.calm) give(emu, 'compatible'); return; }
+    if (peek(0x100) !== 20 || peek(0x1dfb)) help.calm = n + 120; // loading, or a song is changing
+    give(emu, 'light');
+  }
+  requestAnimationFrame(checkCrowd);
   let frozen = false;
   window.pixelPlay = {
     set(s, list) {
@@ -228,6 +322,7 @@
       if (frozen || window.EJS_emulator.paused) f.toggleMainLoop(0);
       return f.getFrameNum() - from;
     },
+    pace,
     frame: () => window.EJS_emulator.gameManager.functions.getFrameNum(),
   };
 
@@ -271,6 +366,9 @@
 menu_enable_widgets = false
 notification_show_fast_forward = false
 fps_show = false
+audio_sync = false
+audio_rate_control = true
+video_refresh_rate = 60.0
 `;
     };
   }
@@ -385,7 +483,8 @@ fps_show = false
 
   function attach(emu) {
     hideEngineNotices();
-    const latency = Number(params.get('latency'));
+    // The engine keeps the sound half full, so this is about 48 ms in practice.
+    const latency = Number(params.get('latency')) || 96;
     if (latency >= 64 && latency <= 512) setAudioLatency(latency);
     emu.rewindEnabled = true; // read when the core is created, which has not happened yet
     const origStart = emu.startGame.bind(emu);
@@ -397,7 +496,7 @@ fps_show = false
     const origError = emu.startGameError.bind(emu);
     emu.startGameError = (message) => { send('error', { message: String(message) }); return origError(message); };
     window.pixelVideo.attach(emu, (info) => send('video', info));
-    emu.on('start', () => { wrapInput(emu.gameManager); takeInput(emu); send('started'); });
+    emu.on('start', () => { followSpeeds(emu.gameManager.functions); wrapInput(emu.gameManager); takeInput(emu); send('started'); });
     emu.on('saveSaveFiles', (data) => { if (data && data.length) send('sram', { data }); });
     send('ready');
   }

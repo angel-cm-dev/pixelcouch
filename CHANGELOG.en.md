@@ -5,6 +5,28 @@
 All notable changes to PixelCouch are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] — 2026-12-24
+
+### Added
+- A full-screen page for each game: box art, time played, saves with their picture, challenges, notes, pictures and clips, and all its options. Open it with the I key, with Select on the controller or with a right click.
+- From that page you can go straight into any save.
+- "Moving background" in Settings. It is off at first.
+
+### Changed
+- New design in the whole app: library, controller mode, pause, settings, dialogs and the six themes.
+- The window bar is now part of PixelCouch, and its buttons follow the color of the theme.
+- Settings are sorted into groups.
+- The keys of the game are no longer crossed: A is the A button, X is X, Z is B and S is Y. Keys you had chosen stay as they were.
+- In the controls of one game two buttons can no longer end up doing the same: they swap.
+- The help in the pause shows your real keys.
+- The format and size of the file moved from the card to the game page.
+
+### Fixed
+- RT or LT chosen as a button of the game no longer speeds up or rewinds at the same time.
+- Games run evenly: every frame lasts the same, with no stutter, also on 120 Hz screens.
+- In games built on Super Mario World, many enemies on screen no longer slow the game down like on the original console. It can be changed for every game or for one, in "Picture, sound and speed".
+- The library answers much faster when searching and changing sections with many games.
+
 ## [1.7.0] — 2026-12-24
 
 ### Added
@@ -140,6 +162,7 @@ First public release.
 - English and Spanish, auto-detected
 - Windows installer with icon
 
+[1.8.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.8.0
 [1.7.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.7.0
 [1.6.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.6.0
 [1.0.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.0.0

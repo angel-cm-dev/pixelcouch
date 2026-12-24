@@ -1,0 +1,45 @@
+/* ===== The page of a game: takes the whole window ===== */
+#extras.full { padding: 0; place-items: stretch; background: var(--bg); }
+#extras.full .modal-card { width: 100%; max-width: none; height: 100vh; max-height: none; padding: calc(var(--bar) + 18px) 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; animation: none; }
+#extras.full header { flex: none; }
+#extras.full .modal-card > header { width: min(1180px, 100%); margin: 0 auto 14px max(0px, (100% - 1190px) / 2); padding: 0 32px; align-items: center; }
+#extras.full #extras-label { display: none; }
+#extras.full #extras-title { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
+#extras.full #extras-rows { flex: 1; min-height: 0; margin: 0; padding: 4px 32px 40px; }
+.ficha { width: 100%; max-width: 1116px; margin: 0 auto; display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 36px; align-items: start; }
+.ficha-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 8px; }
+.ficha-side .cover { max-height: 46vh; margin-bottom: 10px; }
+.ficha-side .cover img { object-fit: contain; }
+.ficha-side .cover.has-art { background: none; }
+.ficha-side .btn[aria-pressed="true"] svg { fill: currentColor; color: #f5c542; }
+.ficha-line { margin: 0 0 10px; color: var(--muted); }
+.ficha-line:empty { display: none; }
+.ficha-about { margin: 0 0 16px; max-width: 70ch; line-height: 1.55; }
+.ficha section { margin-top: 26px; }
+.ficha section header { justify-content: flex-start; gap: 12px; margin-bottom: 10px; min-height: 32px; }
+.ficha h3 { margin: 0; font-size: 16px; font-weight: 650; }
+.ficha section > h3 { margin-bottom: 10px; }
+.ficha section header .btn { margin-left: auto; }
+.ficha .view-note { margin: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 14px; }
+.tile { min-width: 0; display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 9px; background: none; text-align: left; }
+.tile-pic { display: block; aspect-ratio: 4 / 3; margin-bottom: 8px; border-radius: 9px; overflow: hidden; background: var(--surface-2); }
+.tile-pic img, .tile-pic video { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.tile b { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile small { color: var(--muted); font-size: 12.5px; }
+.tile:hover .tile-pic { box-shadow: 0 0 0 2px color-mix(in srgb, var(--text) 30%, transparent); }
+.tile:focus-visible { outline: none; }
+.tile:focus-visible .tile-pic { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent); }
+.note-card { min-height: 64px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); text-align: left; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.note-card:hover { background: var(--surface-2); }
+.ficha-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.ficha-tools .btn { justify-content: flex-start; min-width: 0; }
+.ficha-tools .btn span { overflow: hidden; text-overflow: ellipsis; }
+.ficha-file { margin: 14px 0 0; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+[data-ui="mando"] #extras.full :focus-visible:not(.tile) { outline: 3px solid var(--pick); outline-offset: 3px; }
+[data-ui="mando"] .tile:focus-visible .tile-pic { box-shadow: 0 0 0 3px var(--bg), 0 0 0 7px var(--pick); }
+@media (max-width: 860px) {
+  .ficha { grid-template-columns: 200px minmax(0, 1fr); gap: 24px; }
+  #extras.full .modal-card > header, #extras.full #extras-rows { padding-left: 20px; padding-right: 20px; }
+}
+@media (max-width: 640px) { .ficha { grid-template-columns: 1fr; } .ficha-side { position: static; } }

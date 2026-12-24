@@ -1,7 +1,7 @@
 {
   "name": "pixelcouch",
   "productName": "PixelCouch",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "A gorgeous, couch-ready launcher for Snes9x: box art, save slots, rewind and full controller support.",
   "author": "angel-cm-dev",
   "license": "GPL-3.0-or-later",

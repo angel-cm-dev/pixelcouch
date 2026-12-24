@@ -20,6 +20,7 @@ const DEBUG = !!process.env.PIXELCOUCH_DEBUG;
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
 ]);
+const BAR = 36; // height of the window bar
 // Let game audio start without waiting for a click.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 // Playing with a friend in the same house needs the real address of each PC.
@@ -55,6 +56,7 @@ const defaultConfig = {
   controls: {}, // game id -> buttons and turbo
   kids: {}, // kids mode
   rumble: 'normal', // off | soft | normal | strong
+  keysVersion: 1, // 2: the keys follow the letters of the buttons
   keys: null, // keyboard and controllers, see renderer/keys.js
   titles: {}, // game id -> name chosen by the player
   sort: 'name', // name | recent | time | year
@@ -74,6 +76,7 @@ const defaultConfig = {
   moreFilters: false,
   textSize: 'normal', // normal | big | huge
   contrast: false,
+  particles: false, // moving background
   favorites: [], // game ids
   recents: [], // game ids
 };
@@ -459,7 +462,10 @@ function createWindow() {
     height: 800,
     minWidth: 820,
     minHeight: 560,
-    backgroundColor: '#0d0a1a',
+    backgroundColor: '#0f0f14',
+    // PixelCouch draws up to the top; Windows only adds its three buttons.
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#00000000', symbolColor: config.theme === 'consola' ? '#1d1b2a' : '#f4f4f7', height: BAR },
     title: 'PixelCouch',
     autoHideMenuBar: true,
     show: false,
@@ -470,7 +476,12 @@ function createWindow() {
       sandbox: true,
     },
   });
-  mainWindow.once('ready-to-show', () => mainWindow.show());
+  // With the bar drawn by PixelCouch, Windows often never says "ready to show": the loaded page is enough.
+  let shown = false;
+  const show = () => { if (!shown && !mainWindow.isDestroyed()) { shown = true; mainWindow.show(); } };
+  mainWindow.once('ready-to-show', show);
+  mainWindow.webContents.once('did-finish-load', show);
+  mainWindow.webContents.once('did-fail-load', show);
   mainWindow.webContents.on('render-process-gone', (_e, details) => console.error('[pixelcouch] renderer gone:', details.reason));
 
   // Development helpers (see README → "Automated testing").
@@ -591,10 +602,15 @@ app.whenReady().then(() => {
   ipcMain.handle('config:get', () => config);
 
   ipcMain.handle('config:set', (_e, patch) => {
-    const allowed = ['fullscreen', 'hideMenu', 'theme', 'favorites', 'playMode', 'sounds', 'uiMode', 'lang', 'videoProfile', 'videoByGame', 'frame', 'music', 'collections', 'controls', 'kids', 'keys', 'rumble', 'titles', 'sort', 'hidden', 'marks', 'gameSet', 'playSet', 'macros', 'timeline', 'layout', 'cardSize', 'moreFilters', 'textSize', 'contrast'];
+    const allowed = ['fullscreen', 'hideMenu', 'theme', 'favorites', 'playMode', 'sounds', 'uiMode', 'lang', 'videoProfile', 'videoByGame', 'frame', 'music', 'collections', 'controls', 'kids', 'keys', 'keysVersion', 'rumble', 'titles', 'sort', 'hidden', 'marks', 'gameSet', 'playSet', 'macros', 'timeline', 'layout', 'cardSize', 'moreFilters', 'textSize', 'particles', 'contrast'];
     for (const key of allowed) if (key in patch) config[key] = patch[key];
     saveConfig(config);
     return config;
+  });
+
+  // Color of the window buttons, to match the theme or the game.
+  ipcMain.handle('window:bar', (_e, color) => {
+    if (/^#[0-9a-f]{6}$/i.test(color)) mainWindow.setTitleBarOverlay?.({ color: '#00000000', symbolColor: color, height: BAR });
   });
 
   ipcMain.handle('roms:pickFolder', async () => {

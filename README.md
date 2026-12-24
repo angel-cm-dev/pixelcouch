@@ -28,7 +28,15 @@
   <img src="docs/screenshots/library-es.png" alt="Biblioteca de PixelCouch con portadas, búsqueda, filtros y Seguir jugando" width="92%">
 </p>
 
-## 🆕 Novedades de la 1.7
+## 🆕 Novedades de la 1.8
+
+- **Diseño nuevo en toda la aplicación:** biblioteca, modo mando, pausa, ajustes y los seis temas.
+- **Ficha de cada juego** (tecla <kbd>I</kbd> o **Select**): tiempo jugado, partidas con su imagen, retos, notas, fotos y videos. Entras directo a la partida que quieras.
+- **Más fluido:** los juegos van parejos, también en pantallas de 120 Hz, y la biblioteca responde rápido aunque tengas cientos de juegos.
+- **Sin lentitud con muchos enemigos** en los juegos hechos sobre Super Mario World.
+- **Teclas sin cruzar:** A es el botón A, X es X, Z es B y S es Y.
+
+### También, desde la 1.7
 
 - **Para jugar hoy:** dices cuánto tiempo tienes y PixelCouch te sugiere qué seguir, qué dejaste a medias y qué nunca abriste.
 - **Retos con cronómetro:** crea uno desde donde estás, termina con <kbd>F4</kbd> y mejora tu tiempo. Tu partida normal no cambia.
@@ -139,26 +147,29 @@ moderna para el núcleo de [Snes9x](https://github.com/snes9xgit/snes9x) centrad
 <table>
 <tr>
 <td width="50%"><img src="docs/screenshots/controller-mode-es.png" alt="Modo mando: tarjetas grandes y ayudas del mando"><p align="center"><sub><b>Modo mando</b> · tarjetas grandes y ayudas del mando</sub></p></td>
+<td width="50%"><img src="docs/screenshots/game-page-es.png" alt="Ficha del juego: partidas, retos, notas y opciones en un solo lugar"><p align="center"><sub><b>Ficha del juego</b> · partidas, retos, notas y opciones en un solo lugar</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/menu-es.png" alt="Clic derecho: todo sobre el juego a la mano"><p align="center"><sub><b>Clic derecho</b> · todo sobre el juego a la mano</sub></p></td>
-</tr>
-<tr>
 <td width="50%"><img src="docs/screenshots/today-es.png" alt="Para jugar hoy: ideas según el tiempo que tienes"><p align="center"><sub><b>Para jugar hoy</b> · ideas según el tiempo que tienes</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/challenges-es.png" alt="Retos: mejora tu tiempo"><p align="center"><sub><b>Retos</b> · mejora tu tiempo</sub></p></td>
-</tr>
-<tr>
 <td width="50%"><img src="docs/screenshots/timeline-es.png" alt="Línea de tiempo: vuelve a cualquier momento"><p align="center"><sub><b>Línea de tiempo</b> · vuelve a cualquier momento</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/stats-es.png" alt="Estadísticas: horas por semana y más jugados"><p align="center"><sub><b>Estadísticas</b> · horas por semana y más jugados</sub></p></td>
-</tr>
-<tr>
 <td width="50%"><img src="docs/screenshots/profiles-es.png" alt="Perfiles: cada persona con sus partidas"><p align="center"><sub><b>Perfiles</b> · cada persona con sus partidas</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/list-es.png" alt="Vista de lista: estado, estrellas y tiempo jugado"><p align="center"><sub><b>Vista de lista</b> · estado, estrellas y tiempo jugado</sub></p></td>
-</tr>
-<tr>
 <td width="50%"><img src="docs/screenshots/pause-menu-es.png" alt="Menú de pausa: ayuda de teclado y mando"><p align="center"><sub><b>Menú de pausa</b> · ayuda de teclado y mando</sub></p></td>
-<td width="50%"><img src="docs/screenshots/save-slots-es.png" alt="Ranuras: con miniaturas"><p align="center"><sub><b>Ranuras</b> · con miniaturas</sub></p></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/screenshots/save-slots-es.png" alt="Ranuras: con miniaturas"><p align="center"><sub><b>Ranuras</b> · con miniaturas</sub></p></td>
 <td width="50%"><img src="docs/screenshots/frame-tv.png" alt="Marcos: TV de madera, arcade y más"><p align="center"><sub><b>Marcos</b> · TV de madera, arcade y más</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/settings-es.png" alt="Ajustes: tema claro Consola"><p align="center"><sub><b>Ajustes</b> · tema claro Consola</sub></p></td>
 </tr>
 </table>
@@ -189,7 +200,7 @@ moderna para el núcleo de [Snes9x](https://github.com/snes9xgit/snes9x) centrad
 | Ventana pequeña siempre visible | — | <kbd>F6</kbd> |
 | Foto / video | Pausa → Más | <kbd>F9</kbd> / <kbd>F10</kbd> |
 
-En el juego, los botones funcionan como un mando de SNES. Teclado: A = <kbd>Z</kbd>, B = <kbd>X</kbd>, X = <kbd>A</kbd>,
+En el juego, los botones funcionan como un mando de SNES. Teclado: A = <kbd>A</kbd>, B = <kbd>Z</kbd>, X = <kbd>X</kbd>,
 Y = <kbd>S</kbd>, L/R = <kbd>Q</kbd>/<kbd>E</kbd>, Start = <kbd>Enter</kbd>, Select = <kbd>V</kbd>.
 Puedes cambiarlos en **Pausa → Cambiar controles**.
 

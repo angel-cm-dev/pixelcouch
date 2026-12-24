@@ -5,6 +5,28 @@
 Aquí están todos los cambios importantes de PixelCouch. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/)
 y las versiones siguen [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.8.0] — 2026-12-24
+
+### Añadido
+- Ficha de cada juego a pantalla completa: carátula, tiempo jugado, partidas guardadas con su imagen, retos, notas, fotos y videos, y todas sus opciones. Se abre con la tecla I, con Select en el mando o con el clic derecho.
+- Desde la ficha puedes entrar directo a cualquier partida guardada.
+- «Fondo animado» en Ajustes. Viene apagado.
+
+### Cambiado
+- Diseño nuevo en toda la aplicación: biblioteca, modo mando, pausa, ajustes, ventanas y los seis temas.
+- La barra de la ventana forma parte de PixelCouch, y sus botones siguen el color del tema.
+- Los ajustes están ordenados por grupos.
+- Las teclas del juego ya no se cruzan: A es el botón A, X es X, Z es B y S es Y. Si ya habías elegido tus teclas, se quedan como estaban.
+- En los controles de un juego, dos botones ya no pueden quedar con la misma función: se intercambian.
+- La ayuda de la pausa muestra tus teclas de verdad.
+- El formato y el tamaño del archivo pasan de la tarjeta a la ficha.
+
+### Corregido
+- Si eliges RT o LT como botón del juego, ya no acelera ni rebobina a la vez.
+- Los juegos van parejos: cada cuadro dura lo mismo, sin tirones, también en pantallas de 120 Hz.
+- En los juegos hechos sobre Super Mario World, con muchos enemigos en pantalla el juego ya no se pone lento como en la consola original. Se puede cambiar para todos los juegos o para uno, en «Imagen, sonido y velocidad».
+- La biblioteca responde mucho más rápido al buscar y al cambiar de sección cuando hay muchos juegos.
+
 ## [1.7.0] — 2026-12-24
 
 ### Añadido
@@ -140,6 +162,7 @@ Primera versión pública.
 - Español e inglés, detectado automáticamente
 - Instalador de Windows con icono
 
+[1.8.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.8.0
 [1.7.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.7.0
 [1.6.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.6.0
 [1.0.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.0.0

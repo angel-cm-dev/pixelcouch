@@ -284,7 +284,7 @@ async function mini(on) {
     const area = screen.getDisplayMatching(before.bounds).workArea;
     w.setMinimumSize(260, 220);
     w.setAlwaysOnTop(true, 'floating');
-    w.setContentSize(480, 360);
+    w.setContentSize(480, 396);
     const [width, height] = w.getSize();
     w.setPosition(area.x + area.width - width - 16, area.y + area.height - height - 16);
   } else {

@@ -62,7 +62,7 @@ window.desk = (() => {
       ['flag', T('Retos…', 'Challenges…'), () => window.plus.runs(g)],
       ['bars', T('Ajustes de este juego…', 'Settings of this game…'), () => playPage(g, E.close)],
       '-',
-      ['info', T('Ficha del juego', 'About this game'), () => window.more.info(g, E.close)],
+      ['info', T('Ver ficha', 'Open its page'), () => window.ficha.open(g, E.close)],
       ['image', T('Cambiar carátula…', 'Change box art…'), () => window.more.cover(g)],
       ['text', T('Cambiar nombre…', 'Change name…'), () => window.more.rename(g, E.close)],
       ['link', T('Crear acceso directo en el escritorio', 'Create a desktop shortcut'), () => shortcut(g)],
@@ -279,7 +279,7 @@ window.desk = (() => {
     p.note(T('Más jugados', 'Most played'));
     const known = s.top.map((g) => ({ g: x.gameById(g.id), time: g.time })).filter((o) => o.g).slice(0, 8);
     if (!known.length) p.note(T('Todavía nada. Juega un rato y vuelve.', 'Nothing yet. Play a while and come back.'));
-    for (const o of known) p.row('play', o.g.title, time(o.time), () => window.more.info(o.g, stats));
+    for (const o of known) p.row('play', o.g.title, time(o.time), () => window.ficha.open(o.g, stats));
     const done = Object.values(x.state.config.marks).filter((m) => m.status === 'done').length;
     if (done) p.note(T(`🏁 ${games(done)} terminados`, `🏁 ${games(done)} finished`));
     back(p);
@@ -339,9 +339,9 @@ window.desk = (() => {
   }
 
   // ---------- Settings of the game: for all, or only for one ----------
-  const DEFAULT = { volume: 50, ff: 3, slow: 3, frame: 'lights', bright: 100, contrast: 100, color: 100 };
+  const DEFAULT = { volume: 50, smooth: 'auto', ff: 3, slow: 3, frame: 'lights', bright: 100, contrast: 100, color: 100 };
   const FRAMES = () => ({ lights: T('Luces animadas', 'Moving lights'), tv: T('TV de madera', 'Wooden TV'), arcade: T('Máquina arcade', 'Arcade cabinet'), art: T('Carátula difuminada', 'Blurred box art'), none: T('Sin marco', 'No frame') });
-  const STEPS = { volume: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], ff: [2, 3, 4, 6, 8, 0], slow: [2, 3, 4, 6], frame: ['lights', 'tv', 'arcade', 'art', 'none'], bright: [70, 80, 90, 100, 110, 120, 130, 140], contrast: [70, 80, 90, 100, 110, 120, 130, 140], color: [0, 50, 75, 100, 125, 150, 175] };
+  const STEPS = { volume: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], smooth: ['auto', 'on', 'off'], ff: [2, 3, 4, 6, 8, 0], slow: [2, 3, 4, 6], frame: ['lights', 'tv', 'arcade', 'art', 'none'], bright: [70, 80, 90, 100, 110, 120, 130, 140], contrast: [70, 80, 90, 100, 110, 120, 130, 140], color: [0, 50, 75, 100, 125, 150, 175] };
   function setting(id, key) {
     const c = x.state.config;
     const ok = (v) => STEPS[key].includes(v);
@@ -355,12 +355,13 @@ window.desk = (() => {
     const id = g?.id || '';
     const c = x.state.config;
     const own = c.gameSet[id] || {};
-    const NAMES = { volume: T('Volumen', 'Volume'), ff: T('Avance rápido', 'Fast forward'), slow: T('Cámara lenta', 'Slow motion'), frame: T('Marco', 'Frame'), bright: T('Brillo', 'Brightness'), contrast: T('Contraste', 'Contrast'), color: T('Color', 'Color') };
-    const ICON = { volume: 'up', ff: 'next', slow: 'clock', frame: 'video', bright: 'bars', contrast: 'bars', color: 'bars' };
-    const show = (k, v) => (k === 'frame' ? FRAMES()[v] : k === 'ff' ? (v ? `${v}×` : T('Lo más rápido', 'As fast as possible')) : k === 'slow' ? `1/${v}` : `${v} %`);
+    const NAMES = { volume: T('Volumen', 'Volume'), smooth: T('Sin lentitud con muchos enemigos', 'No slowdown with many enemies'), ff: T('Avance rápido', 'Fast forward'), slow: T('Cámara lenta', 'Slow motion'), frame: T('Marco', 'Frame'), bright: T('Brillo', 'Brightness'), contrast: T('Contraste', 'Contrast'), color: T('Color', 'Color') };
+    const ICON = { volume: 'up', smooth: 'bolt', ff: 'next', slow: 'clock', frame: 'video', bright: 'bars', contrast: 'bars', color: 'bars' };
+    const show = (k, v) => (k === 'frame' ? FRAMES()[v] : k === 'smooth' ? ({ auto: T('Automático', 'Automatic'), on: T('Siempre', 'Always'), off: T('No, como el original', 'No, like the original') })[v] : k === 'ff' ? (v ? `${v}×` : T('Lo más rápido', 'As fast as possible')) : k === 'slow' ? `1/${v}` : `${v} %`);
     const p = E.page(g ? T('Solo para este juego', 'Only for this game') : T('Para todos los juegos', 'For every game'), g ? g.title : T('Imagen, sonido y velocidad', 'Picture, sound and speed'), onBack || E.close, focus);
     if (x.player.isOpen()) document.documentElement.dataset.tune = 'on';
     p.note(T('Clic para cambiar, clic derecho para volver un paso.', 'Click to change, right-click to go one step back.'));
+    p.note(T('«Sin lentitud» en automático actúa en los juegos hechos sobre Super Mario World. Con «Siempre» ayuda también a los demás; si alguno falla, vuelve a automático.', '"No slowdown" on automatic works in games built on Super Mario World. "Always" helps the others too; if one fails, go back to automatic.'));
     const put = async (k, d) => {
       const list = STEPS[k];
       const v = list[(list.indexOf(setting(id, k)) + d + list.length) % list.length];

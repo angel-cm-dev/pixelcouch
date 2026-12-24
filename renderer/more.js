@@ -17,42 +17,6 @@ window.more = (() => {
   }
 
   // ---------- Card of a game ----------
-  let onInfo = '';
-  async function info(g, onBack) {
-    const leave = onBack || (() => E.game(g));
-    const p = E.page(T('Ficha del juego', 'About this game'), g.title, () => { onInfo = ''; leave(); });
-    onInfo = g.id;
-    const box = document.createElement('div');
-    box.className = 'about';
-    const src = x.coverSrc(g);
-    if (src) { const i = document.createElement('img'); i.alt = ''; i.src = src; box.append(i); }
-    const dl = document.createElement('dl');
-    box.append(dl);
-    p.add(box);
-    const text = p.note('');
-    text.hidden = true;
-    const fact = (k, v) => { if (!v) return; const a = document.createElement('dt'); a.textContent = k; const b = document.createElement('dd'); b.textContent = v; dl.append(a, b); };
-    const s = x.state.stats?.[g.id];
-    fact(T('Jugado', 'Played'), s ? `${playTime(s.time)} · ${T(s.plays === 1 ? '1 vez' : `${s.plays} veces`, s.plays === 1 ? 'once' : `${s.plays} times`)}` : T('Todavía no', 'Not yet'));
-    fact(T('Última vez', 'Last time'), s?.last ? x.timeAgo(s.last) : '');
-    if (!E.kidsOn()) {
-      p.row('text', T('Cambiar nombre', 'Change name'), null, () => rename(g, leave));
-      p.row('image', T('Cambiar carátula', 'Change box art'), null, async () => { if (await cover(g)) info(x.gameById(g.id) || g, leave); });
-      if (g.ownCover) p.row('restart', T('Volver a la carátula de antes', 'Use the previous box art'), null, async () => { await x.api.clearCover(g.id); await x.reload(); info(x.gameById(g.id) || g, leave); });
-      p.row('patch', T('Aplicar un parche', 'Apply a patch'), 'IPS, UPS, BPS', () => patch(g));
-    }
-    back(p);
-    const facts = (await x.api.infoAll([{ id: g.id, title: g.realTitle || g.title }]))?.[g.id];
-    if (onInfo !== g.id || !facts) return;
-    fact(T('Año', 'Year'), facts.year);
-    fact(T('Género', 'Genre'), facts.genre && genre(facts.genre));
-    fact(T('Jugadores', 'Players'), facts.players && (facts.players === '1' ? '1' : T(`1 a ${facts.players}`, `1 to ${facts.players}`)));
-    fact(T('Creado por', 'Made by'), facts.maker);
-    const d = await x.api.infoText(g.realTitle || g.title, window.i18n.lang);
-    if (onInfo !== g.id || !d) return;
-    text.hidden = false;
-    text.textContent = `${d.text} (Wikipedia, CC BY-SA)`;
-  }
   async function cover(g) {
     const r = await x.api.pickCover(g.id);
     if (!r) return false;
@@ -61,12 +25,12 @@ window.more = (() => {
     return true;
   }
   function rename(g, leave) {
-    const input = E.ask(T('Cambiar nombre', 'Change name'), g.title, { max: 90, onBack: () => info(g, leave) }, async (name) => {
+    const input = E.ask(T('Cambiar nombre', 'Change name'), g.title, { max: 90, onBack: leave }, async (name) => {
       const titles = { ...(x.state.config.titles || {}) };
       if (name && name !== g.realTitle) titles[g.id] = name; else delete titles[g.id];
       await x.setConfig({ titles });
       await x.reload();
-      info(x.gameById(g.id) || g, leave);
+      leave();
     });
     input.value = g.title;
     input.select();
@@ -329,5 +293,5 @@ window.more = (() => {
     x.toast(r.error ? T('No se pudo revisar. Prueba más tarde.', 'Could not check. Try later.') : T(`Tienes la última versión (${r.version})`, `You have the latest version (${r.version})`), r.error ? 'error' : '');
   }
 
-  return { init(tools) { x = tools; }, info, cover, rename, patchFor, gallery, tv, syncNow, goals, invite, join, inGame, update, playTime, genre, guestOpen: () => guest.isOpen() };
+  return { init(tools) { x = tools; }, cover, patch, rename, patchFor, gallery, tv, syncNow, goals, invite, join, inGame, update, playTime, genre, guestOpen: () => guest.isOpen() };
 })();

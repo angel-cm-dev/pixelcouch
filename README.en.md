@@ -28,7 +28,15 @@
   <img src="docs/screenshots/library.png" alt="PixelCouch library with box art, search, filters and the Continue playing banner" width="92%">
 </p>
 
-## 🆕 New in 1.7
+## 🆕 New in 1.8
+
+- **New design in the whole app:** library, controller mode, pause menu, settings and the six themes.
+- **A page for each game** (<kbd>I</kbd> key or **Select**): time played, saves with their picture, challenges, notes, pictures and clips. Go straight to the save you want.
+- **Smoother:** games run evenly, also on 120 Hz screens, and the library answers fast even with hundreds of games.
+- **No slowdown with many enemies** in games built on Super Mario World.
+- **Keys that match:** A is the A button, X is X, Z is B and S is Y.
+
+### Also, since 1.7
 
 - **To play today:** say how much time you have and PixelCouch suggests what to go on with, what you left halfway and what you never opened.
 - **Challenges against the clock:** make one from where you are, finish with <kbd>F4</kbd> and beat your time. Your own game does not change.
@@ -130,26 +138,29 @@ for the [Snes9x](https://github.com/snes9xgit/snes9x) core that focuses on every
 <table>
 <tr>
 <td width="50%"><img src="docs/screenshots/controller-mode.png" alt="Controller mode: big cards and gamepad hints"><p align="center"><sub><b>Controller mode</b> · big cards and gamepad hints</sub></p></td>
+<td width="50%"><img src="docs/screenshots/game-page.png" alt="Game page: saves, challenges, notes and options in one place"><p align="center"><sub><b>Game page</b> · saves, challenges, notes and options in one place</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/menu.png" alt="Right-click menu: everything about a game at hand"><p align="center"><sub><b>Right-click menu</b> · everything about a game at hand</sub></p></td>
-</tr>
-<tr>
 <td width="50%"><img src="docs/screenshots/today.png" alt="To play today: ideas for the time you have"><p align="center"><sub><b>To play today</b> · ideas for the time you have</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/challenges.png" alt="Challenges: beat your time"><p align="center"><sub><b>Challenges</b> · beat your time</sub></p></td>
-</tr>
-<tr>
 <td width="50%"><img src="docs/screenshots/timeline.png" alt="Timeline: go back to any moment"><p align="center"><sub><b>Timeline</b> · go back to any moment</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/stats.png" alt="Statistics: hours per week and most played"><p align="center"><sub><b>Statistics</b> · hours per week and most played</sub></p></td>
-</tr>
-<tr>
 <td width="50%"><img src="docs/screenshots/profiles.png" alt="Profiles: each person with their own saves"><p align="center"><sub><b>Profiles</b> · each person with their own saves</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/list.png" alt="List view: state, stars and time played"><p align="center"><sub><b>List view</b> · state, stars and time played</sub></p></td>
-</tr>
-<tr>
 <td width="50%"><img src="docs/screenshots/pause-menu.png" alt="Pause menu: keyboard and controller cheatsheet"><p align="center"><sub><b>Pause menu</b> · keyboard and controller cheatsheet</sub></p></td>
-<td width="50%"><img src="docs/screenshots/save-slots.png" alt="Save slots: with thumbnails"><p align="center"><sub><b>Save slots</b> · with thumbnails</sub></p></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/screenshots/save-slots.png" alt="Save slots: with thumbnails"><p align="center"><sub><b>Save slots</b> · with thumbnails</sub></p></td>
 <td width="50%"><img src="docs/screenshots/frame-tv.png" alt="Frames: wooden TV, arcade and more"><p align="center"><sub><b>Frames</b> · wooden TV, arcade and more</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/settings.png" alt="Settings: light Console theme"><p align="center"><sub><b>Settings</b> · light Console theme</sub></p></td>
 </tr>
 </table>
@@ -180,7 +191,7 @@ for the [Snes9x](https://github.com/snes9xgit/snes9x) core that focuses on every
 | Small window on top | — | <kbd>F6</kbd> |
 | Picture / clip | Pause → More | <kbd>F9</kbd> / <kbd>F10</kbd> |
 
-In-game buttons map like a real SNES pad. Keyboard: A = <kbd>Z</kbd>, B = <kbd>X</kbd>, X = <kbd>A</kbd>,
+In-game buttons map like a real SNES pad. Keyboard: A = <kbd>A</kbd>, B = <kbd>Z</kbd>, X = <kbd>X</kbd>,
 Y = <kbd>S</kbd>, L/R = <kbd>Q</kbd>/<kbd>E</kbd>, Start = <kbd>Enter</kbd>, Select = <kbd>V</kbd>.
 You can remap everything from **Pause → Change controls**.
 

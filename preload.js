@@ -77,6 +77,7 @@ contextBridge.exposeInMainWorld('launcher', {
   trashGames: (paths) => ipcRenderer.invoke('games:trash', paths),
   checkLibrary: () => ipcRenderer.invoke('library:check'),
   onCheckProgress: (cb) => ipcRenderer.on('check:progress', (_e, p) => cb(p)),
+  bar: (color) => ipcRenderer.invoke('window:bar', color),
   miniWindow: (on) => ipcRenderer.invoke('window:mini', on),
   zoom: (factor) => ipcRenderer.invoke('window:zoom', factor),
   taskbar: () => ipcRenderer.invoke('taskbar'),

@@ -32,7 +32,7 @@ window.extras = (() => {
     stopCapture();
     padWatch = null;
     delete document.documentElement.dataset.tune;
-    root.classList.remove('wide');
+    root.classList.remove('wide', 'full');
     const box = $('#extras-rows');
     $('#extras-label').textContent = label;
     $('#extras-title').textContent = title;
@@ -82,6 +82,31 @@ window.extras = (() => {
     x.closed?.();
   }
   function goBack() { x.sfx.play('back'); (back || close)(); }
+  /** On the page of a game the arrows go to the nearest control in that direction. */
+  function near(dx, dy) {
+    const from = document.activeElement?.getBoundingClientRect();
+    if (!from || !root.contains(document.activeElement)) { move(1); return; }
+    const mid = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+    const [fx, fy] = mid(from);
+    let best = null;
+    let least = Infinity;
+    for (const el of controls()) {
+      const r = el.getBoundingClientRect();
+      if (el === document.activeElement || !r.width) continue;
+      const [cx, cy] = mid(r);
+      const ahead = dx ? (cx - fx) * dx : (cy - fy) * dy;
+      // Only what is really on that side, not what overlaps.
+      if (ahead <= 4 || (dy && (dy > 0 ? r.top < from.bottom - 4 : r.bottom > from.top + 4)) || (dx && (dx > 0 ? r.left < from.right - 4 : r.right > from.left + 4))) continue;
+      const gap = dx ? Math.max(0, r.top - from.bottom, from.top - r.bottom) : Math.max(0, r.left - from.right, from.left - r.right);
+      const far = ahead + gap * 3 + Math.abs(dx ? cy - fy : cx - fx) * 0.3;
+      if (far < least) { least = far; best = el; }
+    }
+    if (!best) return;
+    best.focus({ preventScroll: true });
+    best.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    x.sfx.play('move');
+  }
+  const isFull = () => root.classList.contains('full');
   function move(d, vertical) {
     const list = controls();
     if (!list.length) return;
@@ -98,7 +123,9 @@ window.extras = (() => {
     if (capture) { captureKey(e); return true; }
     const typing = document.activeElement?.tagName === 'INPUT';
     if (document.activeElement?.tagName === 'TEXTAREA' && e.key !== 'Escape' && e.key !== 'Tab') return true;
+    const way = isFull() && { ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0] }[e.key];
     if (e.key === 'Escape') { e.preventDefault(); goBack(); }
+    else if (way) { e.preventDefault(); near(...way); }
     else if (e.key === 'ArrowDown' || (e.key === 'ArrowRight' && !typing)) { e.preventDefault(); move(1, e.key === 'ArrowDown'); }
     else if (e.key === 'ArrowUp' || (e.key === 'ArrowLeft' && !typing)) { e.preventDefault(); move(-1, e.key === 'ArrowUp'); }
     else if (e.key === 'Delete' && document.activeElement?.closest('.ctl-grid')) document.activeElement.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
@@ -109,7 +136,9 @@ window.extras = (() => {
     if (!isOpen()) return false;
     if (padWatch) { padWatch({ type, name }); return true; }
     if (type === 'release' || capture || performance.now() < quietUntil) return true;
-    if (name === 'UP' || name === 'LEFT') move(-1, name === 'UP');
+    const way = isFull() && { DOWN: [0, 1], UP: [0, -1], RIGHT: [1, 0], LEFT: [-1, 0] }[name];
+    if (way) near(...way);
+    else if (name === 'UP' || name === 'LEFT') move(-1, name === 'UP');
     else if (name === 'DOWN' || name === 'RIGHT') move(1, name === 'DOWN');
     else if (name === 'A' && type === 'press') document.activeElement?.click();
     else if ((name === 'B' || name === 'START') && type === 'press') goBack();
@@ -200,26 +229,7 @@ window.extras = (() => {
     p.row('back', T('Volver', 'Back'), null, goBack);
     p.end();
   }
-  async function game(g, onBack) {
-    const here = () => game(g, onBack);
-    const slots = await x.api.listSlots(g.id);
-    const started = slots.some((s) => s.slot === 'auto' && s.exists);
-    const fav = x.state.config.favorites.includes(g.id);
-    const p = page(T('Juego', 'Game'), g.title, onBack);
-    p.row('play', started ? T('Seguir jugando', 'Continue playing') : T('Jugar', 'Play'), null, () => { close(); x.launch(g, { resume: started }); });
-    if (started) p.row('restart', T('Empezar desde el inicio', 'Start over'), null, () => { close(); x.launch(g, {}); });
-    p.row('star', fav ? T('Quitar de favoritos', 'Remove from favorites') : T('Agregar a favoritos', 'Add to favorites'), null, () => { close(); x.toggleFavorite(g); });
-    if (!kidsOn()) {
-      p.row('stack', T('Colecciones', 'Collections'), null, () => gameCollections(g, null, here));
-      p.row('note', T('Estado y nota', 'State and note'), null, () => window.desk.marks(g, here));
-      p.row('bars', T('Ajustes de este juego', 'Settings of this game'), null, () => window.desk.playPage(g, here));
-    }
-    p.row('text', T('Notas y pistas', 'Notes and hints'), null, () => window.plus.notes(g, here));
-    p.row('flag', T('Retos', 'Challenges'), null, () => window.plus.runs(g, here));
-    p.row('info', T('Ficha del juego', 'About this game'), null, () => window.more.info(g, here));
-    p.row('back', T('Volver', 'Back'), null, goBack);
-    p.end();
-  }
+  const game = (g, onBack) => window.ficha.open(g, onBack);
 
   // ---------- Keyboard and controllers ----------
   const PK = window.pixelKeys;
@@ -305,7 +315,7 @@ window.extras = (() => {
     });
     p.add(tabs);
     const gp = pads()[player];
-    p.note(gp ? `🎮 ${gp.id.replace(/\s*\(.*$/, '')}` : T('🎮 No hay mando para este jugador. Conéctalo y pulsa un botón.', '🎮 No controller for this player. Connect it and press a button.'));
+    p.note(gp ? `${gp.id.replace(/\s*\(.*$/, '')}` : T('No hay mando para este jugador. Conéctalo y pulsa un botón.', 'No controller for this player. Connect it and press a button.'));
     const grid = document.createElement('div');
     grid.className = 'ctl-grid';
     for (const h of ['', T('Teclado', 'Keyboard'), T('Mando', 'Controller')]) { const e = document.createElement('b'); e.textContent = h; grid.append(e); }
@@ -367,8 +377,8 @@ window.extras = (() => {
       controlsPage(g, key, onBack);
     };
     const p = page(T('Controles', 'Controls'), T('Solo para este juego', 'Only for this game'), onBack || close, focus);
-    p.note(T('Elige un botón para cambiar lo que hace.', 'Choose a button to change what it does.'));
-    BTN.forEach((n, i) => p.row('pad', T('Botón ', 'Button ') + n, BTN[c.as[i]], () => { const as = [...c.as]; as[i] = (as[i] + 1) % 8; put({ ...c, as }, n); }, n));
+    p.note(T('Elige un botón para cambiar lo que hace. Si otro ya hacía eso, los dos se intercambian.', 'Choose a button to change what it does. If another one already did that, the two swap.'));
+    BTN.forEach((n, i) => p.row('pad', T('Botón ', 'Button ') + n, BTN[c.as[i]], () => { const as = [...c.as]; const was = as[i]; as[i] = (was + 1) % 8; const other = c.as.indexOf(as[i]); if (other >= 0) as[other] = was; put({ ...c, as }, n); }, n));
     p.note(T('Turbo: se repite solo mientras lo mantienes.', 'Turbo: repeats by itself while held.'));
     BTN.slice(0, 6).forEach((n) => p.check(`Turbo ${n}`, c.turbo.includes(n), () => put({ ...c, turbo: c.turbo.includes(n) ? c.turbo.filter((k) => k !== n) : [...c.turbo, n] }, `t${n}`), `t${n}`));
     p.row('restart', T('Valores normales', 'Defaults'), null, () => put(null, 'A'));
@@ -472,6 +482,7 @@ window.extras = (() => {
     },
     isOpen, close, onKey, onPad, T, page, ask, goBack, watchPad: (fn) => { padWatch = fn; },
     wide: () => root.classList.add('wide'),
+    full: () => root.classList.add('full'),
     addNote(text) { const n = document.createElement('p'); n.className = 'view-note'; n.textContent = text; $('#extras-rows').append(n); },
     music, collections, game, keysPage, controlsPage, gameControls, trash, backup, kidsPage, grownUp,
     kidsOn, kidsOver, kidsAllows, kidsMinute,

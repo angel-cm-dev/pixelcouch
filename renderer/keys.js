@@ -6,7 +6,9 @@
     .map(([name, id]) => ({ name, id }));
   // Used by PixelCouch itself: Escape, F2, F3, F5 to F11, Space and Backspace.
   const RESERVED = new Set([27, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 32, 8]);
-  const KEY_DEFAULT = [90, 88, 65, 83, 81, 69, 86, 13, 38, 40, 37, 39];
+  // A key with the letter of a button is that button: A is A and X is X. Z jumps (B) and S is Y.
+  const KEY_DEFAULT = [65, 90, 88, 83, 81, 69, 86, 13, 38, 40, 37, 39];
+  const KEY_BEFORE = [90, 88, 65, 83, 81, 69, 86, 13, 38, 40, 37, 39]; // up to 1.8.0: the letters were crossed
   // The stick works together with the arrows of the controller.
   const PAD_DEFAULT = [['BUTTON_1'], ['BUTTON_2'], ['BUTTON_3'], ['BUTTON_4'], ['LEFT_TOP_SHOULDER'], ['RIGHT_TOP_SHOULDER'], ['SELECT'], ['START'],
     ['DPAD_UP', 'LEFT_STICK_Y:-1'], ['DPAD_DOWN', 'LEFT_STICK_Y:+1'], ['DPAD_LEFT', 'LEFT_STICK_X:-1'], ['DPAD_RIGHT', 'LEFT_STICK_X:+1']];
@@ -31,6 +33,13 @@
         out[p].pad = s.pad.map((l) => (Array.isArray(l) ? l.filter((x) => typeof x === 'string' && /^[A-Z0-9_]{1,30}(:[+-]1)?$/.test(x)).slice(0, 3) : []));
       }
     }
+    return out;
+  }
+  /** Who still had the usual keys of before gets the new ones. Keys chosen by hand stay. */
+  function renew(saved) {
+    if (!Array.isArray(saved)) return null;
+    const out = clean(saved);
+    if (out[0].key.every((k, i) => k?.code === KEY_BEFORE[i])) out[0].key = defaults()[0].key;
     return out;
   }
   /** Sets a key. If another button had it, that one takes the old key, so nothing is left without one. */
@@ -65,7 +74,7 @@
     return out;
   }
 
-  const api = { BUTTONS, RESERVED, defaults, clean, setKey, setPad, pressed };
+  const api = { BUTTONS, RESERVED, defaults, clean, renew, setKey, setPad, pressed };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.pixelKeys = api;
 })(typeof window !== 'undefined' ? window : globalThis);

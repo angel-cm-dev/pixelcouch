@@ -138,7 +138,11 @@
     $('#set-contrast').checked = !!config.contrast;
     $('#more-filters').hidden = !config.moreFilters;
     $('#filters-more').setAttribute('aria-expanded', String(!!config.moreFilters));
+    html.dataset.particles = config.particles ? 'on' : 'off';
+    $('#set-particles').checked = !!config.particles;
+    showSky();
     sky?.refresh();
+    windowBar();
     tintSky();
     sfx.setEnabled(config.sounds !== false);
     const oldLang = window.i18n.lang;
@@ -172,12 +176,12 @@
   function fillFilterOptions() {
     const regions = [...new Set(state.games.map((g) => g.region).filter(Boolean))].sort();
     const folders = [...new Set(state.games.map((g) => g.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b, window.i18n.locale()));
-    const fill = (sel, values, current, label) => {
-      sel.replaceChildren(new Option(label ? T('Todos', 'Any') : t('filters.any'), ''), ...values.map((v) => new Option(label ? label(v) : v, v)));
+    const fill = (sel, values, current, label, first) => {
+      sel.replaceChildren(new Option(first || T('Todos', 'Any'), ''), ...values.map((v) => new Option(label ? label(v) : v, v)));
       sel.value = values.includes(current) ? current : '';
     };
-    fill(els.regionSel, regions, state.region);
-    fill(els.folderSel, folders, state.folder);
+    fill(els.regionSel, regions, state.region, null, t('filters.region'));
+    fill(els.folderSel, folders, state.folder, null, t('filters.folder'));
     state.region = els.regionSel.value;
     state.folder = els.folderSel.value;
     $('#folder-filter-wrap').hidden = folders.length === 0;
@@ -281,9 +285,10 @@
 
     showPicked();
     const favs = new Set(state.config.favorites);
-    const frag = document.createDocumentFragment();
-    list.forEach((g, i) => frag.appendChild(getCard(g, i, favs.has(g.id))));
-    els.grid.replaceChildren(frag);
+    const drawn = list.map((g, i) => getCard(g, i, favs.has(g.id)));
+    const now = els.grid.children;
+    // Nothing is put again when the same games stay in the same place.
+    if (now.length !== drawn.length || drawn.some((c, i) => now[i] !== c)) els.grid.replaceChildren(...drawn);
     highlight(false);
 
     const isEmpty = list.length === 0;
@@ -363,7 +368,7 @@
     title.textContent = g.title;
     const tags = document.createElement('div');
     tags.className = 'tags';
-    for (const [text, cls] of [[g.hack ? 'HACK' : '', 'hack'], [g.region, 'region'], [g.ext, ''], [formatSize(g.size), '']]) {
+    for (const [text, cls] of [[g.region, 'region'], [g.hack ? 'Hack' : '', 'hack']]) {
       if (!text) continue;
       const tag = document.createElement('span');
       tag.className = `tag ${cls}`;
@@ -786,7 +791,8 @@
       frame.src = 'player.html?' + q.toString();
       stage.replaceChildren(frame);
       root.hidden = false;
-      sky?.run(false);
+      showSky();
+      windowBar();
       window.music.here(window.music.state.inGame);
       document.title = `${g.title} · PixelCouch`;
       if (state.config.fullscreen || state.config.uiMode === 'mando') api.toggleFullscreen(true);
@@ -801,8 +807,8 @@
       // The player placed the SRAM before boot (see getSram).
       // From now on in-game saves contain the real save data.
       setTimeout(() => { if (frame) sramReady = true; }, 1500);
-      if (opts.resume || opts.run) {
-        const st = await api.readData('states', `${game.id}-auto`);
+      if (opts.resume || opts.run || opts.slot) {
+        const st = await api.readData('states', `${game.id}-${opts.slot || 'auto'}`);
         if (st) { try { e.gameManager.loadState(st); } catch {} }
       }
       applyProfile();
@@ -1016,6 +1022,7 @@
     }
     new ResizeObserver(() => { if (isOpen() && started) placeSides(); }).observe(stage);
     function applyControls() {
+      if (game) showKeys();
       try {
         frame?.contentWindow?.pixelInput?.set(window.extras.gameControls(game.id));
         frame?.contentWindow?.pixelInput?.setKeys(state.config.keys);
@@ -1180,7 +1187,7 @@
       sides?.run(false);
       $('#sides').hidden = true;
       $('#bezel').hidden = true;
-      sky?.run(true);
+      showSky();
       window.music.here(true);
       started = false;
       sfx.play('close');
@@ -1191,6 +1198,7 @@
       root.hidden = true;
       root.classList.remove('idle');
       document.title = 'PixelCouch';
+      windowBar();
       if (state.config.uiMode !== 'mando') api.toggleFullscreen(false);
       render();
       highlight(true);
@@ -1212,6 +1220,7 @@
           e.pause?.(true);
           sfx.play('open');
         }
+        showKeys();
         pause.hidden = false;
         root.classList.remove('idle');
         if (view === 'main') showMain(); else { showOnly(slotsView); showSlots(view); }
@@ -1602,13 +1611,29 @@
       if (inSlots()) moveSlot(delta); else if (subView()) moveSub(delta); else moveFocus(delta);
     }
 
+    /** RT or LT chosen as a button of the game: then it does only that. */
+    function triggerTaken(name) {
+      const label = name === 'RT' ? 'RIGHT_BOTTOM_SHOULDER' : 'LEFT_BOTTOM_SHOULDER';
+      return window.pixelKeys.clean(state.config.keys).some((p) => p.pad.some((l) => l.includes(label))) || (state.config.macros?.[game?.id] || []).some((m) => m.pad === label);
+    }
+    /** The help of the pause shows the real keys of this game. */
+    function showKeys() {
+      const keys = window.pixelKeys.clean(state.config.keys)[0].key;
+      const { as } = window.extras.gameControls(game.id);
+      root.querySelectorAll('[data-key-of]').forEach((el) => {
+        const at = Number(el.dataset.keyOf);
+        const from = at < 8 ? keys.filter((_, i) => as[i] === at) : [keys[at]];
+        el.textContent = from.filter(Boolean).map(window.extras.keyText).join(' ') || '—';
+      });
+    }
+
     // Controller.
     function onPad({ type, name }) {
       if (!started) return;
       if (!isPaused()) {
         if (type === 'press' && (name === 'HOME' || ((name === 'START' || name === 'SELECT') && pad.isHeld('START') && pad.isHeld('SELECT')))) {
           setPaused(true);
-        } else if (name === 'RT' || name === 'LT') {
+        } else if ((name === 'RT' || name === 'LT') && !triggerTaken(name)) {
           if (type === 'press') setSpeed(name === 'RT' ? 'ff' : 'rw');
           if (type === 'release') setSpeed('');
         }
@@ -1756,6 +1781,7 @@
   $$('.seg-lang').forEach((b) => b.addEventListener('click', async () => { applyConfig(await api.setConfig({ lang: b.dataset.lang })); sfx.play('select'); }));
   $$('.theme-chip').forEach((chip) => chip.addEventListener('click', async () => { applyConfig(await api.setConfig({ theme: chip.dataset.theme })); sfx.play('select'); }));
   $$('.seg-text').forEach((b) => b.addEventListener('click', async () => { applyConfig(await api.setConfig({ textSize: b.dataset.size })); sfx.play('select'); }));
+  $('#set-particles').addEventListener('change', async (e) => applyConfig(await api.setConfig({ particles: e.target.checked })));
   $('#set-contrast').addEventListener('change', async (e) => applyConfig(await api.setConfig({ contrast: e.target.checked })));
   api.onFullscreen?.(() => requestAnimationFrame(() => highlight(false)));
 
@@ -1792,6 +1818,11 @@
       await renderHero();
       api.taskbar();
     },
+  });
+  window.ficha.init({
+    api, state, sfx, toast, launch, timeAgo, gameById, coverSrc, initials, hashHue, formatSize, render,
+    toggleFavorite: (g) => { const i = state.visible.indexOf(g); return toggleFavorite(g, els.grid.children[i]?.querySelector('.fav')); },
+    reload: () => loadGames({ quiet: true }),
   });
   window.plus.init({
     api, state, sfx, toast, player, launch, timeAgo, gameById, coverSrc, pickFolder, fetchCovers,
@@ -1907,6 +1938,8 @@
       e.preventDefault();
       const game = state.visible[state.selected];
       if (game) launch(game);
+    } else if (!inField && e.key.toLowerCase() === 'i' && !e.ctrlKey) {
+      if (state.visible[state.selected]) window.ficha.open(state.visible[state.selected]);
     } else if (!inField && e.key.toLowerCase() === 'f' && !e.ctrlKey) {
       const game = state.visible[state.selected];
       if (game) toggleFavorite(game, els.grid.children[state.selected]?.querySelector('.fav'));
@@ -1977,17 +2010,25 @@
     if (theme === 'medianoche') return hueRgb(hashHue(g.title), 0.7, 0.27);
     return theme === 'consola' ? hueRgb(hashHue(g.title), 0.45, 0.9) : hueRgb(hashHue(g.title));
   }
+  /** The moving background is an option, and it rests while a game is on. */
+  function showSky() { sky?.run(!!state.config?.particles && !state.config.contrast && $('#player').hidden); }
+  /** The window bar: black and with the name of the game while playing. */
+  function windowBar() {
+    const on = !$('#player').hidden;
+    $('#bar-title').textContent = on ? $('#player-title').textContent : '';
+    api.bar?.(on ? '#ffffff' : getComputedStyle(document.documentElement).getPropertyValue('--text').trim());
+  }
   const tintSky = () => sky?.tint(gameTint(state.visible[state.selected]));
   function startBackground() {
     sky = window.makeSky($('#bg'), 'sky');
     sides = window.makeSky($('#sides'), 'sides');
-    sky?.run(true);
   }
 
   // ---------- Startup ----------
   async function init() {
     startBackground();
-    const config = await api.getConfig();
+    let config = await api.getConfig();
+    if (config.keysVersion !== 2) config = await api.setConfig({ keys: window.pixelKeys.renew(config.keys), keysVersion: 2 }) || config;
     window.music.init(config.music, (m) => api.setConfig({ music: m }).then((c) => { if (c) state.config = c; }));
     applyConfig(config);
     // Welcome screen (not in the demo used for screenshots).
