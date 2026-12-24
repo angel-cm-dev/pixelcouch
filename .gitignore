@@ -30,3 +30,14 @@ boxart/
 Thumbs.db
 .vscode/
 .idea/
+
+# Website build artefacts
+pixelcouch-website.zip
+website/.cache-*.json
+
+# Marketing renders
+marketing/out/
+marketing/frames/
+
+# Private project notes
+CONTEXTO-PIXELCOUCH.md

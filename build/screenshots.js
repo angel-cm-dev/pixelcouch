@@ -41,6 +41,10 @@ const SHOTS = [
   { file: 'pause-menu.png', query: 'theme=galaxia&ui=pc&lang=en', js: stagePlayer('main') },
   { file: 'save-slots.png', query: 'theme=neon&ui=pc&lang=en', js: stagePlayer('slots') },
   { file: 'settings.png', query: 'theme=consola&ui=pc&lang=en', js: `document.querySelector('#open-settings').click()` },
+  // Spanish versions used by the marketing videos (marketing/)
+  { file: 'controller-mode-es.png', query: 'theme=neon&ui=mando&lang=es', js: `document.querySelectorAll('.card')[1]?.click()` },
+  { file: 'pause-menu-es.png', query: 'theme=galaxia&ui=pc&lang=es', js: stagePlayer('main') },
+  { file: 'save-slots-es.png', query: 'theme=neon&ui=pc&lang=es', js: stagePlayer('slots') },
 ];
 
 app.whenReady().then(async () => {

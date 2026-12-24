@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PixelCouch — the couch-ready launcher for Snes9x</title>
+  <meta name="description" content="PixelCouch turns your SNES folder into a beautiful game library: automatic box art, a timeline of saves, rewind, profiles and a full controller mode. Free and open source.">
+  <meta name="theme-color" content="#0d0a1a">
+  <link rel="canonical" href="https://pixelcouch.angelcm.com/">
+  <link rel="icon" type="image/svg+xml" href="assets/img/icon.svg?v=1.8.0">
+  <link rel="icon" type="image/png" href="assets/img/icon.png?v=1.8.0">
+  <link rel="apple-touch-icon" href="assets/img/icon.png?v=1.8.0">
+
+  <!-- Social previews (Twitter/X, WhatsApp, Discord, Facebook) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PixelCouch">
+  <meta property="og:title" content="PixelCouch — the couch-ready launcher for Snes9x">
+  <meta property="og:description" content="Box art, a timeline of saves, rewind, profiles and full controller mode. Free and open source.">
+  <meta property="og:url" content="https://pixelcouch.angelcm.com/">
+  <meta property="og:image" content="https://pixelcouch.angelcm.com/assets/img/social-preview.png?v=1.8.0">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://pixelcouch.angelcm.com/assets/img/social-preview.png?v=1.8.0">
+
+  <link rel="stylesheet" href="assets/css/style.css?v=1.8.0">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "PixelCouch",
+    "operatingSystem": "Windows 10, Windows 11",
+    "applicationCategory": "GameApplication",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "downloadUrl": "https://pixelcouch.angelcm.com/download.php",
+    "softwareVersion": "1.8.0",
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "url": "https://pixelcouch.angelcm.com/",
+    "sameAs": "https://github.com/angel-cm-dev/pixelcouch"
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#top" data-i18n="skip">Skip to content</a>
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <div class="blob blob-a" aria-hidden="true"></div>
+  <div class="blob blob-b" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="#top" aria-label="PixelCouch"><img src="assets/img/icon.svg" alt="" width="32" height="32"><span>PixelCouch</span></a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#new" data-i18n="nav.new">What’s new</a>
+      <a href="#features" data-i18n="nav.features">Features</a>
+      <a href="#screens" data-i18n="nav.screens">Screenshots</a>
+      <a href="#faq" data-i18n="nav.faq">FAQ</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="lang" id="lang" type="button" aria-label="Español / English">ES</button>
+      <a class="btn btn-ghost btn-sm gh" href="https://github.com/angel-cm-dev/pixelcouch" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true" class="fill"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="stars-count" data-stars>GitHub</span></a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <a class="pill reveal" href="#new"><span class="pill-dot"></span><b data-version>v1.8.0</b> <span data-i18n="hero.pill">See what’s new</span></a>
+        <h1 class="reveal d1"><span data-i18n="hero.title1">Your SNES library,</span><br><span class="grad" data-i18n="hero.title2">ready for the couch.</span></h1>
+        <p class="lead reveal d2" data-i18n="hero.lead">PixelCouch turns a folder of games into a library you want to open: box art, saves you can go back to, and a menu made for your controller. Powered by Snes9x.</p>
+        <div class="cta reveal d3">
+          <a class="btn btn-primary btn-lg" href="download.php" id="download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg><span data-i18n="hero.download">Download for Windows</span></a>
+          <a class="btn btn-ghost btn-lg" href="https://github.com/angel-cm-dev/pixelcouch" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true" class="fill"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span data-i18n="hero.github">View on GitHub</span></a>
+        </div>
+        <p class="meta reveal d4" data-i18n="hero.meta">Free and open source · Windows 10 and 11 · about 95 MB</p>
+      </div>
+      <div class="hero-shot reveal d2" id="tilt">
+        <div class="window">
+          <div class="window-bar"><i></i><i></i><i></i><span>PixelCouch</span></div>
+          <img src="assets/img/shots/library.en.webp" data-src-en="assets/img/shots/library.en.webp" data-src-es="assets/img/shots/library.es.webp" alt="PixelCouch library with box art and the continue playing banner" data-i18n-alt="alt.library" width="1280" height="800" fetchpriority="high">
+        </div>
+      </div>
+    </section>
+
+    <div class="marquee" aria-hidden="true"><div class="marquee-track"><span data-i18n="m0">Box art</span><span data-i18n="m1">Timeline</span><span data-i18n="m2">Rewind</span><span data-i18n="m3">Slow motion</span><span data-i18n="m4">Profiles</span><span data-i18n="m5">Controller mode</span><span data-i18n="m6">Statistics</span><span data-i18n="m7">Frames</span><span data-i18n="m8">Automatic copies</span><span data-i18n="m9">Open source</span><span data-i18n="m0">Box art</span><span data-i18n="m1">Timeline</span><span data-i18n="m2">Rewind</span><span data-i18n="m3">Slow motion</span><span data-i18n="m4">Profiles</span><span data-i18n="m5">Controller mode</span><span data-i18n="m6">Statistics</span><span data-i18n="m7">Frames</span><span data-i18n="m8">Automatic copies</span><span data-i18n="m9">Open source</span></div></div>
+
+    <section class="section" id="new">
+      <h2 class="reveal" data-i18n="new.title">What’s new in 1.8</h2>
+      <div class="rows">
+      <article class="row">
+        <div class="row-copy reveal">
+          <p class="kicker" data-i18n="v1.k">Game page</p>
+          <h3 data-i18n="v1.t">Everything about a game, in one place.</h3>
+          <p class="row-text" data-i18n="v1.d">Time played, saves with their picture, challenges, notes, pictures and clips.</p>
+          <ul class="checks">
+          <li data-i18n="v1.1">Go straight to the save you want</li>
+          <li data-i18n="v1.2">Open it with I, with Select or with a right-click</li>
+          </ul>
+        </div>
+        <div class="row-shot reveal d1"><img src="assets/img/shots/game-page.en.webp" data-src-en="assets/img/shots/game-page.en.webp" data-src-es="assets/img/shots/game-page.es.webp" alt="Page of a game with its saves, challenges and notes" data-i18n-alt="alt.game-page" width="1280" height="800" loading="lazy"></div>
+      </article>
+      <article class="row flip">
+        <div class="row-copy reveal">
+          <p class="kicker" data-i18n="v2.k">New design</p>
+          <h3 data-i18n="v2.t">Cleaner to look at, smoother to play.</h3>
+          <p class="row-text" data-i18n="v2.d">The library, the pause menu, the settings and the six themes were drawn again.</p>
+          <ul class="checks">
+          <li data-i18n="v2.1">Games run evenly, also on 120 Hz screens</li>
+          <li data-i18n="v2.2">No slowdown with many enemies in games built on Super Mario World</li>
+          <li data-i18n="v2.3">Keys that match: A is A, X is X, Z is B and S is Y</li>
+          </ul>
+        </div>
+        <div class="row-shot reveal d1"><img src="assets/img/shots/controller-mode.en.webp" data-src-en="assets/img/shots/controller-mode.en.webp" data-src-es="assets/img/shots/controller-mode.es.webp" alt="The new design in controller mode" data-i18n-alt="alt.controller-mode" width="1280" height="800" loading="lazy"></div>
+      </article>
+      </div>
+    </section>
+
+    <section class="section" id="more">
+      <h2 class="reveal" data-i18n="more.title">Play it your way.</h2>
+      <div class="rows">
+      <article class="row">
+        <div class="row-copy reveal">
+          <p class="kicker" data-i18n="p1.k">To play today</p>
+          <h3 data-i18n="p1.t">Tell it how much time you have.</h3>
+          <p class="row-text" data-i18n="p1.d">A little while, an hour or all afternoon. PixelCouch looks at your library and suggests up to six games.</p>
+          <ul class="checks">
+          <li data-i18n="p1.1">What to go on with and what you left halfway</li>
+          <li data-i18n="p1.2">Games you never opened</li>
+          <li data-i18n="p1.3">A three-step guide for your first day</li>
+          </ul>
+        </div>
+        <div class="row-shot reveal d1"><img src="assets/img/shots/today.en.webp" data-src-en="assets/img/shots/today.en.webp" data-src-es="assets/img/shots/today.es.webp" alt="Suggested games with the reason for each one" data-i18n-alt="alt.today" width="800" height="500" loading="lazy"></div>
+      </article>
+      <article class="row flip">
+        <div class="row-copy reveal">
+          <p class="kicker" data-i18n="p2.k">Challenges and notes</p>
+          <h3 data-i18n="p2.t">Beat your own time.</h3>
+          <p class="row-text" data-i18n="p2.d">Make a challenge from any point of a game and finish it with F4. Your own game does not change.</p>
+          <ul class="checks">
+          <li data-i18n="p2.1">With or without rewind and slow motion</li>
+          <li data-i18n="p2.2">Keep codes, hints and maps in the notes of each game</li>
+          <li data-i18n="p2.3">Read them in the pause menu, without leaving the game</li>
+          </ul>
+        </div>
+        <div class="row-shot reveal d1"><img src="assets/img/shots/challenges.en.webp" data-src-en="assets/img/shots/challenges.en.webp" data-src-es="assets/img/shots/challenges.es.webp" alt="Challenges of a game with the best time of each one" data-i18n-alt="alt.challenges" width="800" height="500" loading="lazy"></div>
+      </article>
+      <article class="row">
+        <div class="row-copy reveal">
+          <p class="kicker" data-i18n="n1.k">Timeline</p>
+          <h3 data-i18n="n1.t">Go back to any moment.</h3>
+          <p class="row-text" data-i18n="n1.d">PixelCouch keeps a moment every few minutes while you play. Pick the picture you recognise and carry on from there.</p>
+          <ul class="checks">
+          <li data-i18n="n1.1">Undo a save or a load made by mistake with F3</li>
+          <li data-i18n="n1.2">8 save slots per game, plus an autosave on exit</li>
+          <li data-i18n="n1.3">Hold a button to rewind</li>
+          </ul>
+        </div>
+        <div class="row-shot reveal d1"><img src="assets/img/shots/timeline.en.webp" data-src-en="assets/img/shots/timeline.en.webp" data-src-es="assets/img/shots/timeline.es.webp" alt="Timeline of a game with a picture of each moment" data-i18n-alt="alt.timeline" width="800" height="500" loading="lazy"></div>
+      </article>
+      <article class="row flip">
+        <div class="row-copy reveal">
+          <p class="kicker" data-i18n="n2.k">Picture and speed</p>
+          <h3 data-i18n="n2.t">Every game, its own way.</h3>
+          <p class="row-text" data-i18n="n2.d">Set the volume, speed, colour and frame for every game, or only for one.</p>
+          <ul class="checks">
+          <li data-i18n="n2.1">Slow motion and frame by frame for the hard parts</li>
+          <li data-i18n="n2.2">Combined buttons: one key makes the whole move</li>
+          <li data-i18n="n2.3">A small window that stays on top</li>
+          </ul>
+        </div>
+        <div class="row-shot reveal d1"><div class="frame-box"><img id="frame-img" src="assets/img/shots/frame-tv.webp" alt="A game inside a frame that looks like a wooden TV" data-i18n-alt="frame.alt" width="1280" height="800" loading="lazy">
+          <div class="seg" id="frames" role="group" aria-label="Frame" data-i18n-label="frame.label"><button type="button" data-frame="tv" aria-pressed="true" data-i18n="frame.tv">Wooden TV</button><button type="button" data-frame="arcade" aria-pressed="false" data-i18n="frame.arcade">Arcade</button></div></div></div>
+      </article>
+      <article class="row">
+        <div class="row-copy reveal">
+          <p class="kicker" data-i18n="n3.k">Library</p>
+          <h3 data-i18n="n3.t">Your collection, in order.</h3>
+          <p class="row-text" data-i18n="n3.d">Mark games as to play, playing or finished, give them stars, and see where your hours went.</p>
+          <ul class="checks">
+          <li data-i18n="n3.1">Filters by genre, year, players and state</li>
+          <li data-i18n="n3.2">Several folders that refresh by themselves</li>
+          <li data-i18n="n3.3">Finds repeated and damaged files</li>
+          </ul>
+        </div>
+        <div class="row-shot reveal d1"><img src="assets/img/shots/stats.en.webp" data-src-en="assets/img/shots/stats.en.webp" data-src-es="assets/img/shots/stats.es.webp" alt="Statistics page with time per week and most played games" data-i18n-alt="alt.stats" width="800" height="500" loading="lazy"></div>
+      </article>
+      <article class="row flip">
+        <div class="row-copy reveal">
+          <p class="kicker" data-i18n="n4.k">Profiles and copies</p>
+          <h3 data-i18n="n4.t">One PC, everyone’s saves.</h3>
+          <p class="row-text" data-i18n="n4.d">Each person has their own saves, favorites and collections. Nobody overwrites anybody.</p>
+          <ul class="checks">
+          <li data-i18n="n4.1">A daily copy into your OneDrive, Google Drive or Dropbox folder</li>
+          <li data-i18n="n4.2">Kids mode with allowed games, daily time and PIN</li>
+          <li data-i18n="n4.3">Bigger text and high contrast</li>
+          </ul>
+        </div>
+        <div class="row-shot reveal d1"><img src="assets/img/shots/profiles.en.webp" data-src-en="assets/img/shots/profiles.en.webp" data-src-es="assets/img/shots/profiles.es.webp" alt="Choosing who is playing" data-i18n-alt="alt.profiles" width="800" height="500" loading="lazy"></div>
+      </article>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <h2 class="reveal" data-i18n="feat.title">And everything around the game.</h2>
+      <div class="features">
+        <article class="feature reveal"><div class="f-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div><h3 data-i18n="f1.t">Your whole collection</h3><p data-i18n="f1.d">Point it at your folders and every game shows up with a clean title, even files without an extension.</p></article>
+        <article class="feature reveal d1"><div class="f-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 3 3 4-5 4 5"/></svg></div><h3 data-i18n="f2.t">Automatic box art</h3><p data-i18n="f2.d">One click finds and downloads the covers. Hacks use the art of the original game.</p></article>
+        <article class="feature reveal d2"><div class="f-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7V3M8 21v-7h8v7"/></svg></div><h3 data-i18n="f3.t">Your old saves work</h3><p data-i18n="f3.d">Classic Snes9x saves are imported the first time you open each game.</p></article>
+        <article class="feature reveal"><div class="f-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6l1.500-2h5L16 6"/><circle cx="12" cy="13" r="3.500"/></svg></div><h3 data-i18n="f4.t">Pictures and clips</h3><p data-i18n="f4.d">F9 takes a picture and F10 records a clip with sound. Both go to a gallery.</p></article>
+        <article class="feature reveal d1"><div class="f-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.500"/><path d="M2.500 19c.5-3.500 2.500-5 5.500-5s5 1.500 5.500 5M15 14.500c3 0 5 1.500 5.500 4.500"/></svg></div><h3 data-i18n="f5.t">Play with a friend (beta)</h3><p data-i18n="f5.d">Send a code and play together over the internet. Your friend does not need the game.</p></article>
+        <article class="feature reveal d2"><div class="f-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H4c0 3 1 5 3.500 5M17 5h3c0 3-1 5-3.500 5M12 14v4M8.500 20h7"/></svg></div><h3 data-i18n="f6.t">Achievements (beta)</h3><p data-i18n="f6.d">Connect your RetroAchievements account and earn them while you play.</p></article>
+        <article class="feature reveal"><div class="f-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10l3 3v10H4zM14 7v3h3M8 3h9l3 3v11"/></svg></div><h3 data-i18n="f7.t">Translations and hacks</h3><p data-i18n="f7.d">Apply IPS, UPS and BPS patches to a copy. The original file never changes.</p></article>
+        <article class="feature reveal d1"><div class="f-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13h6l-1 8 8-10h-6z"/></svg></div><h3 data-i18n="f8.t">Cheats per game</h3><p data-i18n="f8.d">Keep a list of codes for each game and turn them on when you want.</p></article>
+        <article class="feature reveal d2"><div class="f-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 11v3M5.500 12.500h3M16 11.500h.01M18 13.500h.01"/></svg></div><h3 data-i18n="f9.t">Everything with a controller</h3><p data-i18n="f9.d">Press any button and the whole app becomes a big-screen menu.</p></article>
+      </div>
+    </section>
+
+    <section class="section" id="screens">
+      <h2 class="reveal" data-i18n="shots.title">Take a look inside.</h2>
+      <div class="tabs reveal d1" role="group" aria-label="Screenshots" data-i18n-label="nav.screens">
+        <button class="tab active" type="button" aria-pressed="true" data-shot="controller-mode" data-i18n="s.controller-mode">Controller mode</button>
+        <button class="tab" type="button" aria-pressed="false" data-shot="game-page" data-i18n="s.game-page">Game page</button>
+        <button class="tab" type="button" aria-pressed="false" data-shot="menu" data-i18n="s.menu">Right-click menu</button>
+        <button class="tab" type="button" aria-pressed="false" data-shot="list" data-i18n="s.list">List view</button>
+        <button class="tab" type="button" aria-pressed="false" data-shot="pause-menu" data-i18n="s.pause-menu">Pause menu</button>
+        <button class="tab" type="button" aria-pressed="false" data-shot="save-slots" data-i18n="s.save-slots">Save slots</button>
+        <button class="tab" type="button" aria-pressed="false" data-shot="settings" data-i18n="s.settings">Light theme</button>
+      </div>
+      <div class="showcase reveal d2">
+        <button class="shot-btn" id="zoom" type="button" aria-label="Enlarge screenshot" data-i18n-label="shots.zoom"><img id="showcase-img" src="assets/img/shots/controller-mode.en.webp" alt="Controller mode" width="1280" height="800" loading="lazy"></button>
+      </div>
+      <p class="note" data-i18n="shots.note">Screenshots use the demo library with fictional games. PixelCouch ships no games.</p>
+    </section>
+
+    <section class="section split" id="couch">
+      <div>
+        <h2 class="reveal" data-i18n="couch.title">Grab a controller. That’s the whole setup.</h2>
+        <ul class="checks reveal d1">
+          <li data-i18n="couch.l1">Xbox, PlayStation, 8BitDo and generic USB controllers</li>
+          <li data-i18n="couch.l2">Select + Start opens the pause menu</li>
+          <li data-i18n="couch.l3">Hold RT or LT to fast-forward or rewind</li>
+          <li data-i18n="couch.l4">Change any button, for two players and for each game</li>
+          <li data-i18n="couch.l5">Vibration that follows hits and explosions</li>
+        </ul>
+      </div>
+      <div class="reveal d1"><img class="svg-art" src="assets/img/controller.svg" data-src-es="assets/img/controller.es.svg" data-src-en="assets/img/controller.svg" alt="What each controller button does" data-i18n-alt="alt.pad" width="760" height="420" loading="lazy"></div>
+    </section>
+
+    <section class="section" id="keys">
+      <h2 class="reveal" data-i18n="keys.title">Or keep your hands on the keyboard.</h2>
+      <dl class="keys reveal d1">
+        <div><dt><kbd>F2</kbd></dt><dd data-i18n="k.F2">Slow motion</dd></div>
+        <div><dt><kbd>F3</kbd></dt><dd data-i18n="k.F3">Undo a save or load</dd></div>
+        <div><dt><kbd>F4</kbd></dt><dd data-i18n="k.F4">Finish a challenge</dd></div>
+        <div><dt><kbd>F5</kbd> <kbd>F8</kbd></dt><dd data-i18n="k.F5">Quick save and load</dd></div>
+        <div><dt><kbd>F6</kbd></dt><dd data-i18n="k.F6">Small window on top</dd></div>
+        <div><dt><kbd>F7</kbd></dt><dd data-i18n="k.F7">Frame by frame</dd></div>
+        <div><dt><kbd>F9</kbd></dt><dd data-i18n="k.F9">Picture</dd></div>
+        <div><dt><kbd>F10</kbd></dt><dd data-i18n="k.F10">Clip with sound</dd></div>
+        <div><dt><kbd data-i18n="key.Space">Space</kbd></dt><dd data-i18n="k.Space">Fast-forward (hold)</dd></div>
+        <div><dt><kbd data-i18n="key.Backspace">Backspace</kbd></dt><dd data-i18n="k.Backspace">Rewind (hold)</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd data-i18n="k.Esc">Pause menu</dd></div>
+        <div><dt><kbd>F11</kbd></dt><dd data-i18n="k.F11">Full screen</dd></div>
+      </dl>
+    </section>
+
+    <section class="section" id="themes">
+      <h2 class="reveal" data-i18n="themes.title">Six themes. Try one on this page.</h2>
+      <div class="themes reveal d1" role="group" aria-label="Themes" data-i18n-label="themes.label">
+        <button type="button" class="theme" data-set-theme="galaxia" aria-pressed="true"><i></i><span data-i18n="th.galaxia">Galaxy</span></button>
+        <button type="button" class="theme" data-set-theme="neon" aria-pressed="false"><i></i><span data-i18n="th.neon">Neon</span></button>
+        <button type="button" class="theme" data-set-theme="arcade" aria-pressed="false"><i></i><span data-i18n="th.arcade">Arcade</span></button>
+        <button type="button" class="theme" data-set-theme="portatil" aria-pressed="false"><i></i><span data-i18n="th.portatil">Handheld</span></button>
+        <button type="button" class="theme" data-set-theme="medianoche" aria-pressed="false"><i></i><span data-i18n="th.medianoche">Midnight</span></button>
+        <button type="button" class="theme" data-set-theme="consola" aria-pressed="false"><i></i><span data-i18n="th.consola">Console</span></button>
+      </div>
+      <div class="stats">
+        <div class="stat reveal"><b data-count="8">8</b><span data-i18n="stat.slots">save slots per game</span></div>
+        <div class="stat reveal d1"><b data-count="6">6</b><span data-i18n="stat.themes">themes</span></div>
+        <div class="stat reveal d2"><b data-count="2">2</b><span data-i18n="stat.langs">languages</span></div>
+        <div class="stat reveal d3"><b data-count="0">0</b><span data-i18n="stat.trackers">trackers or ads</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <h2 class="reveal" data-i18n="faq.title">Good questions.</h2>
+      <div class="faq">
+        <details class="reveal"><summary data-i18n="q1">Does PixelCouch include games?</summary><p data-i18n="a1">No. PixelCouch ships no games and never downloads them. Use backups of games you own.</p></details>
+        <details class="reveal"><summary data-i18n="q2">Will my old Snes9x saves work?</summary><p data-i18n="a2">Yes. The first time you open a game, PixelCouch imports the classic .srm save automatically.</p></details>
+        <details class="reveal"><summary data-i18n="q3">Does it need the internet?</summary><p data-i18n="a3">Not to play. It connects for box art, game information, achievements, online play and to check for new versions.</p></details>
+        <details class="reveal"><summary data-i18n="q4">Windows says the installer is unrecognised.</summary><p data-i18n="a4">The installer isn’t code-signed yet. Click “More info”, then “Run anyway”. The full source code is on GitHub.</p></details>
+        <details class="reveal"><summary data-i18n="q5">I already have an older version. Do I lose anything?</summary><p data-i18n="a5">No. Install the new one on top. Your saves and settings stay where they are.</p></details>
+        <details class="reveal"><summary data-i18n="q6">Is it an official Snes9x project?</summary><p data-i18n="a6">No. It’s an independent front-end. All credit for the emulation goes to the Snes9x team.</p></details>
+      </div>
+    </section>
+
+    <section class="final reveal">
+      <img src="assets/img/icon.svg" alt="" width="96" height="96">
+      <h2 data-i18n="final.title">Ready to play?</h2>
+      <p data-i18n="final.text">Download PixelCouch for free, or give it a star on GitHub so more people find it.</p>
+      <div class="cta center">
+        <a class="btn btn-primary btn-lg" href="download.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg><span data-i18n="hero.download">Download for Windows</span></a>
+        <a class="btn btn-ghost btn-lg" href="https://github.com/angel-cm-dev/pixelcouch" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true" class="fill"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span data-i18n="final.star">Star on GitHub</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>© <span id="year">2026</span> PixelCouch · <a href="https://github.com/angel-cm-dev/pixelcouch" rel="noopener">GitHub</a> · <a href="https://github.com/angel-cm-dev/pixelcouch/blob/main/CHANGELOG.md" rel="noopener" data-i18n="footer.changes">Changes</a> · <a href="https://github.com/angel-cm-dev/pixelcouch/issues" rel="noopener" data-i18n="footer.issues">Report a problem</a> · <a href="https://github.com/angel-cm-dev/pixelcouch/blob/main/LICENSE" rel="noopener">GPL-3.0</a></p>
+    <p class="legal" data-i18n="footer.legal">SNES and Super Nintendo are trademarks of Nintendo. PixelCouch is not affiliated with Nintendo or the Snes9x team.</p>
+  </footer>
+
+  <dialog class="lightbox" id="lightbox"><img alt=""><button type="button" aria-label="Close" data-i18n-label="close">✕</button></dialog>
+  <script src="assets/js/main.js?v=1.8.0" defer></script>
+</body>
+</html>

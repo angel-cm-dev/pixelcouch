@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 250" width="1000" height="250" role="img" aria-label="How PixelCouch works: your ROM folder, the PixelCouch app, the Snes9x WebAssembly core, and you playing with saves, rewind and a controller">
+  <defs>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#211a3d"/>
+      <stop offset="1" stop-color="#15112a"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+    <style>
+      text { font-family: 'Segoe UI', Helvetica, Arial, sans-serif; }
+      .t { font-size: 17px; font-weight: 700; fill: #f3efff; }
+      .s { font-size: 13px; fill: #a59ccc; }
+      .ico { font-size: 34px; }
+      .node { animation: pop 4.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .n2 { animation-delay: 1.2s; } .n3 { animation-delay: 2.4s; } .n4 { animation-delay: 3.6s; }
+      @keyframes pop { 0%, 18%, 100% { transform: scale(1); } 8% { transform: scale(1.05); } }
+      .dash { stroke-dasharray: 6 8; animation: dash 1s linear infinite; }
+      @keyframes dash { to { stroke-dashoffset: -14; } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+    </style>
+  </defs>
+  <rect width="1000" height="250" rx="24" fill="#0d0a1a"/>
+
+  <!-- connectors -->
+  <g stroke="#a78bfa" stroke-width="3" fill="none" stroke-linecap="round">
+    <path class="dash" d="M222 125 H268"/>
+    <path class="dash" d="M472 125 H518"/>
+    <path class="dash" d="M722 125 H768"/>
+  </g>
+  <!-- travelling packets -->
+  <g fill="#f5c542">
+    <circle r="5"><animateMotion dur="2.4s" repeatCount="indefinite" path="M222 125 H268"/></circle>
+    <circle r="5"><animateMotion dur="2.4s" begin="-1.6s" repeatCount="indefinite" path="M472 125 H518"/></circle>
+    <circle r="5"><animateMotion dur="2.4s" begin="-0.8s" repeatCount="indefinite" path="M722 125 H768"/></circle>
+  </g>
+
+  <g transform="translate(28 40)"><g class="node n1">
+    <rect width="194" height="170" rx="18" fill="url(#card)" stroke="#3b3166"/>
+    <text class="ico" x="97" y="62" text-anchor="middle">📁</text>
+    <text class="t" x="97" y="104" text-anchor="middle">Your ROM folder</text>
+    <text class="s" x="97" y="128" text-anchor="middle">.sfc .smc .zip …</text>
+    <text class="s" x="97" y="148" text-anchor="middle">scanned recursively</text>
+  </g></g>
+  <g transform="translate(278 40)"><g class="node n2">
+    <rect width="194" height="170" rx="18" fill="url(#card)" stroke="#8b5cf6"/>
+    <g transform="translate(97 48)">
+      <circle cx="0" cy="-14" r="8" fill="#4c8dff"/><circle cx="-14" cy="0" r="8" fill="#3fb950"/>
+      <circle cx="14" cy="0" r="8" fill="#e5484d"/><circle cx="0" cy="14" r="8" fill="#f5c542"/>
+    </g>
+    <text class="t" x="97" y="104" text-anchor="middle">PixelCouch</text>
+    <text class="s" x="97" y="128" text-anchor="middle">library · box art</text>
+    <text class="s" x="97" y="148" text-anchor="middle">PC &amp; controller UI</text>
+  </g></g>
+  <g transform="translate(528 40)"><g class="node n3">
+    <rect width="194" height="170" rx="18" fill="url(#card)" stroke="#3b3166"/>
+    <text class="ico" x="97" y="62" text-anchor="middle">⚡</text>
+    <text class="t" x="97" y="104" text-anchor="middle">Snes9x core</text>
+    <text class="s" x="97" y="128" text-anchor="middle">WebAssembly</text>
+    <text class="s" x="97" y="148" text-anchor="middle">runs inside the app</text>
+  </g></g>
+  <g transform="translate(778 40)"><g class="node n4">
+    <rect width="194" height="170" rx="18" fill="url(#card)" stroke="#3b3166"/>
+    <text class="ico" x="97" y="62" text-anchor="middle">🛋️</text>
+    <text class="t" x="97" y="104" text-anchor="middle">You, playing</text>
+    <text class="s" x="97" y="128" text-anchor="middle">saves · rewind</text>
+    <text class="s" x="97" y="148" text-anchor="middle">any gamepad</text>
+  </g></g>
+</svg>
