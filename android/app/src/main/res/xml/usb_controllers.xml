@@ -1,0 +1,5 @@
+<!-- Xbox 360 style controllers, by cable and with a receiver -->
+<resources>
+    <usb-device class="255" subclass="93" protocol="1" />
+    <usb-device class="255" subclass="93" protocol="129" />
+</resources>

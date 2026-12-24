@@ -18,7 +18,7 @@ import java.io.InputStream;
 import java.util.*;
 
 /** The library: one design that adapts to phones, tablets and TVs of any size. */
-public class MainActivity extends Activity {
+public class MainActivity extends Activity implements UsbPad.Changed, android.hardware.input.InputManager.InputDeviceListener {
     private boolean tv;
     private SkyView sky;
     private RecyclerView grid;
@@ -126,7 +126,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(wide ? -2 : 0, -2, wide ? 0 : 1);
         if (wide) bar.addView(tabs, tp);
         else bar.addView(new Space(this), tp);
-        if (wide) bar.addView(new Space(this), new LinearLayout.LayoutParams(0, 1, 1));
+        if (wide && !tv) bar.addView(new Space(this), new LinearLayout.LayoutParams(0, 1, 1));
         search = new EditText(this);
         search.setHint(Ui.t("Buscar", "Search"));
         search.setHintTextColor(Ui.MUTED);
@@ -144,13 +144,22 @@ public class MainActivity extends Activity {
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void afterTextChanged(Editable s) { String q = s.toString(); if (!q.equals(query)) { query = q; apply(); } }
         });
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(Ui.px(this, wide ? 170 : 130), Ui.px(this, 44));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(tv ? 0 : Ui.px(this, wide ? 170 : 130), Ui.px(this, 44), tv ? 1 : 0); // on a TV it takes the room left
         sp.rightMargin = Ui.px(this, 8);
         bar.addView(search, sp);
         TextView add = Ui.iconButton(this, R.drawable.i_plus, Ui.t("Agregar juegos", "Add games"), () -> grownUp(this::addPage));
         TextView set = Ui.iconButton(this, R.drawable.i_gear, Ui.t("Ajustes", "Settings"), () -> grownUp(this::settingsPage));
         TextView tune = Ui.iconButton(this, R.drawable.i_music, Ui.t("Música", "Music"), () -> musicPage(null));
-        for (TextView b : new TextView[]{tune, add, set}) {
+        padChip = Ui.text(this, "", 13, Ui.MUTED, Ui.BOLD);
+        padChip.setCompoundDrawables(Ui.icon(this, R.drawable.i_pad, 18), null, null, null);
+        padChip.setCompoundDrawablePadding(Ui.px(this, 5));
+        padChip.setVisibility(View.GONE);
+        main.post(this::padsChanged);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
+        cp.rightMargin = Ui.px(this, 6);
+        bar.addView(padChip, cp);
+        TextView off = Ui.iconButton(this, R.drawable.i_power, Ui.t("Cerrar PixelCouch", "Close PixelCouch"), this::closePage);
+        for (TextView b : tv ? new TextView[]{tune, add, set, off} : new TextView[]{tune, add, set}) {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Ui.px(this, 44), Ui.px(this, 44));
             p.leftMargin = Ui.px(this, 4);
             bar.addView(b, p);
@@ -455,7 +464,11 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         launching = false;
+        listen(true);
         Music.here(this, true);
+        UsbPad.attach(this);
+        ((android.hardware.input.InputManager) getSystemService(INPUT_SERVICE)).registerInputDeviceListener(this, main);
+        padsChanged();
         sky.onResume();
         View l = root.findViewWithTag("launch");
         if (l != null) l.animate().alpha(0).setDuration(260).withEndAction(() -> root.removeView(l)).start();
@@ -468,7 +481,34 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override protected void onPause() { super.onPause(); sky.run(false); sky.onPause(); if (!(launching && Music.inGame(this))) Music.here(this, false); main.removeCallbacks(preview); }
+    @Override protected void onPause() { super.onPause(); listen(false); UsbPad.detach(this); ((android.hardware.input.InputManager) getSystemService(INPUT_SERVICE)).unregisterInputDeviceListener(this); sky.run(false); sky.onPause(); if (!(launching && Music.inGame(this))) Music.here(this, false); main.removeCallbacks(preview); }
+
+    // ---- Controllers ----
+    private TextView padChip;
+    /** Shows how many controllers are ready. */
+    @Override public void padsChanged() {
+        if (padChip == null) return;
+        int n = UsbPad.names().size();
+        for (InputDevice d : Pads.connected()) if (Pads.real(d)) n++;
+        padChip.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
+        padChip.setText(String.valueOf(n));
+        padChip.setContentDescription(n + Ui.t(" mandos conectados", " controllers connected"));
+    }
+    @Override public void onInputDeviceAdded(int id) {
+        InputDevice d = InputDevice.getDevice(id);
+        if (Pads.real(d)) Ui.toast(this, "🎮 " + d.getName());
+        padsChanged();
+    }
+    @Override public void onInputDeviceRemoved(int id) { if (pads != null) pads.removed(id); padsChanged(); }
+    @Override public void onInputDeviceChanged(int id) { padsChanged(); }
+
+    // ---- Closing ----
+    private void closePage() {
+        panel.page("PixelCouch", Ui.t("¿Cerrar PixelCouch?", "Close PixelCouch?"), this::closePanel);
+        View f = panel.icon(R.drawable.i_power).row(Ui.t("Cerrar", "Close"), null, () -> { Music.here(this, false); finishAndRemoveTask(); });
+        panel.icon(R.drawable.i_back).row(Ui.t("Seguir aquí", "Stay here"), null, this::closePanel);
+        panel.show(f);
+    }
 
     // ---- Kids mode ----
     /** Runs at once, or after the PIN while kids mode is on. */
@@ -560,8 +600,19 @@ public class MainActivity extends Activity {
     }
 
     // ---- Panels ----
+    /** Once a PC was paired, it can bring and take saves while the library is in front. */
+    private Receiver quiet;
+    private void listen(boolean on) {
+        Receiver old = quiet;
+        quiet = null;
+        if (old != null) old.stop();
+        if (!on || Receiver.key(this).isEmpty()) return;
+        Receiver r = quiet = new Receiver(this, true, () -> main.post(() -> { main.removeCallbacks(savesCame); main.postDelayed(savesCame, 1500); }));
+        new Thread(r::start).start();
+    }
+    private final Runnable savesCame = () -> { if (quiet != null && !panel.isOpen()) { hero = null; apply(); } };
     private void closePanel() {
-        if (receiver != null) { receiver.stop(); receiver = null; }
+        if (receiver != null) { receiver.stop(); receiver = null; listen(true); }
         panel.hide();
         grid.requestFocus();
     }
@@ -590,7 +641,8 @@ public class MainActivity extends Activity {
     private void wifiPage() {
         int[] n = {0};
         TextView[] count = new TextView[1];
-        receiver = new Receiver(this, () -> main.post(() -> { n[0]++; if (count[0] != null) count[0].setText(n[0] + Ui.t(" archivos recibidos", " files received")); }));
+        listen(false);
+        receiver = new Receiver(this, false, () -> main.post(() -> { n[0]++; if (count[0] != null) count[0].setText(n[0] + Ui.t(" archivos recibidos", " files received")); }));
         String url = receiver.start();
         Runnable done = () -> { closePanel(); if (n[0] > 0) rescan(); };
         panel.page(Ui.t("Recibir por Wi‑Fi", "Receive over Wi‑Fi"), url == null ? Ui.t("Sin red", "No network") : Ui.t("Abre esto en tu celular o PC", "Open this on your phone or PC"), done);
@@ -665,7 +717,9 @@ public class MainActivity extends Activity {
         panel.icon(R.drawable.i_sound).row(Ui.t("Sonidos del menú", "Menu sounds"), snd ? Ui.t("Sí", "On") : "No", () -> { sp.edit().putBoolean("sounds", !snd).apply(); settingsPage(); });
         panel.icon(R.drawable.i_music).row(Ui.t("Música", "Music"), Music.on(this) ? Music.volume(this) + " %" : "No", () -> musicPage(null));
         panel.icon(R.drawable.i_kids).row(Ui.t("Modo niños", "Kids mode"), Kids.on(this) ? Ui.t("Encendido", "On") : null, this::kidsPage);
+        panel.icon(R.drawable.i_wifi).row(Ui.t("Compartir partidas con la PC", "Share saves with the PC"), Receiver.key(this).isEmpty() ? null : Ui.t("Conectada", "Connected"), this::wifiPage);
         panel.icon(R.drawable.i_box).row(Ui.t("Copia de mis partidas", "Copy of my saves"), null, this::wifiPage);
+        panel.icon(R.drawable.i_power).row(Ui.t("Cerrar PixelCouch", "Close PixelCouch"), null, this::closePage);
         panel.note("PixelCouch " + BuildConfig.VERSION_NAME + "\n" + Ui.t("Gratis y sin fines comerciales. Emulación: Snes9x. No incluye juegos.", "Free and non-commercial. Emulation: Snes9x. Includes no games."));
         panel.icon(R.drawable.i_back).row(Ui.t("Volver", "Back"), null, this::closePanel);
         panel.show(null);
@@ -736,6 +790,7 @@ public class MainActivity extends Activity {
         if (!query.isEmpty()) { search.setText(""); return; }
         if (tv && grid.computeVerticalScrollOffset() > artH) { grid.scrollToPosition(0); grid.post(() -> { RecyclerView.ViewHolder h = grid.findViewHolderForAdapterPosition(0); if (h != null) h.itemView.requestFocus(); }); return; }
         if (!tab.equals("all")) { tab = "all"; apply(); return; }
+        if (tv) { closePage(); return; }
         super.onBackPressed();
     }
     @Override public void onWindowFocusChanged(boolean on) { super.onWindowFocusChanged(on); sky.run(on || panel.isOpen()); if (on && !search.hasFocus()) Ui.immersive(this); }

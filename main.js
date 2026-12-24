@@ -1,11 +1,15 @@
 // PixelCouch — main process: window, settings, ROM scanning, saves, box art and launching.
 const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net } = require('electron');
 const path = require('path');
+const { Readable } = require('stream');
 const fs = require('fs');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { pathToFileURL } = require('url');
 const saves = require('./backup');
+const covers = require('./covers');
+const features = require('./features');
+const desktop = require('./desktop');
 
 const ROM_EXTENSIONS = new Set(['.sfc', '.smc', '.fig', '.swc', '.bs', '.st', '.zip', '.jma']);
 const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp'];
@@ -18,6 +22,17 @@ protocol.registerSchemesAsPrivileged([
 ]);
 // Let game audio start without waiting for a click.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// Playing with a friend in the same house needs the real address of each PC.
+app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
+
+// One window only: two copies would write over each other's settings. A second start brings this one to the front.
+if (!app.requestSingleInstanceLock()) app.exit(0);
+app.on('second-instance', (_e, argv) => {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+  openFromWindows(argv);
+});
 
 // ---------- Settings ----------
 const configPath = () => path.join(app.getPath('userData'), 'config.json');
@@ -39,6 +54,26 @@ const defaultConfig = {
   collections: null, // name -> game ids
   controls: {}, // game id -> buttons and turbo
   kids: {}, // kids mode
+  rumble: 'normal', // off | soft | normal | strong
+  keys: null, // keyboard and controllers, see renderer/keys.js
+  titles: {}, // game id -> name chosen by the player
+  sort: 'name', // name | recent | time | year
+  folders: [], // more folders with games, besides romFolder
+  hidden: [], // game ids taken out of the library (the files stay)
+  profile: '', // who plays; '' is the first one
+  profiles: [], // { id, name } of the others
+  mainProfile: '', // name of the first one
+  byProfile: {}, // what belongs to the ones not playing now, see desktop.js
+  marks: {}, // game id -> { status, stars, note }
+  gameSet: {}, // game id -> sound, picture, speeds and frame, see renderer/desk.js
+  playSet: {}, // the same for every game
+  macros: {}, // game id -> moves made with one key
+  timeline: 5, // minutes between automatic saves, 0 = off
+  layout: 'grid', // grid | list
+  cardSize: 176,
+  moreFilters: false,
+  textSize: 'normal', // normal | big | huge
+  contrast: false,
   favorites: [], // game ids
   recents: [], // game ids
 };
@@ -56,7 +91,7 @@ function loadConfig() {
   const cfg = { ...defaultConfig, ...saved };
   for (const key of ['favorites', 'recents']) if (!Array.isArray(cfg[key])) cfg[key] = [];
   if (!cfg.videoByGame || typeof cfg.videoByGame !== 'object') cfg.videoByGame = {};
-  return cfg;
+  return desktop.clean(cfg);
 }
 
 function saveConfig(cfg) {
@@ -92,8 +127,8 @@ const isInside = (parent, child) => {
 
 // Small translations for native dialogs (the UI itself uses renderer/i18n.js).
 const DIALOG_TEXT = {
-  en: { pickFolder: 'Choose the folder with your ROMs', pickEmu: 'Choose snes9x.exe' },
-  es: { pickFolder: 'Elige la carpeta donde están tus ROMs', pickEmu: 'Elige snes9x.exe' },
+  en: { pickFolder: 'Choose the folder with your ROMs', pickEmu: 'Choose snes9x.exe', pickPatch: 'Choose the patch', pickCover: 'Choose a picture', pickCopy: 'Choose where to keep the copies', recent: 'Recent games' },
+  es: { pickFolder: 'Elige la carpeta donde están tus ROMs', pickEmu: 'Elige snes9x.exe', pickPatch: 'Elige el parche', pickCover: 'Elige una imagen', pickCopy: 'Elige dónde guardar las copias', recent: 'Juegos recientes' },
 };
 function dialogText(key) {
   const lang = config.lang === 'es' || config.lang === 'en' ? config.lang : (app.getLocale().startsWith('es') ? 'es' : 'en');
@@ -213,6 +248,50 @@ async function scanFolder(root) {
   return games;
 }
 
+// Every folder with games. The first one also receives the games that are added.
+const roots = () => [config.romFolder, ...config.folders].filter(Boolean);
+const inLibrary = (file) => roots().some((r) => isInside(r, file));
+const dataRoot = () => desktop.profileRoot(config);
+let library = []; // the last scan
+async function scanAll() {
+  const seen = new Set();
+  const all = [];
+  for (const root of roots()) {
+    if (!fs.existsSync(root)) continue;
+    for (const g of await scanFolder(root)) {
+      const key = g.path.toLowerCase();
+      if (seen.has(key)) continue; // a folder inside another one
+      seen.add(key);
+      if (root !== config.romFolder) g.folder = path.join(path.basename(root), g.folder);
+      all.push(g);
+    }
+  }
+  return all.sort((a, b) => a.title.localeCompare(b.title) || a.path.localeCompare(b.path));
+}
+
+// Names and pictures chosen by the player.
+function withOwnNames(games) {
+  const own = features.ownCovers();
+  return games.map((g) => ({ ...g, realTitle: g.title, title: config.titles?.[g.id] || g.title, ownCover: own[g.id] || '' }));
+}
+
+// Games opened from Windows (double click) may live outside the folder.
+const opened = new Set();
+const isPlayable = (file) => typeof file === 'string' && fs.existsSync(file) && (inLibrary(file) || opened.has(path.normalize(file)));
+let pendingOpen = null; // opened before the interface was ready
+let uiReady = false;
+async function openFromWindows(argv) {
+  const file = argv.slice(1).find((a) => !a.startsWith('-') && ROM_EXTENSIONS.has(path.extname(a).toLowerCase()) && path.isAbsolute(a) && fs.existsSync(a));
+  if (!file) return;
+  const full = path.normalize(file);
+  const { size } = fs.statSync(full);
+  if (!size || size > 32 * 1048576) return;
+  opened.add(full);
+  const name = path.basename(full);
+  const [game] = withOwnNames([{ path: full, file: name, ...cleanName(name), ext: path.extname(name).slice(1).toUpperCase(), noExt: false, size, folder: '', cover: '', id: gameId(name, size) }]);
+  if (uiReady) mainWindow.webContents.send('open:game', game); else pendingOpen = game;
+}
+
 // Version 1.0 stored favorites and recents as file paths: turn them into ids.
 // Paths that match nothing yet (say, an unplugged drive) are kept for a later scan.
 function migratePathsToIds(games) {
@@ -237,6 +316,19 @@ const ALLOWED_APP_DIRS = [
   path.join(__dirname, 'vendor'), // Snes9x core + EmulatorJS (copied by build/copy-vendor.js)
 ];
 
+/** A picture or clip. A clip is asked for in pieces, which is what lets it start and jump at once. */
+function part(file, range) {
+  const size = fs.statSync(file).size;
+  const type = { '.mp4': 'video/mp4', '.webm': 'video/webm' }[path.extname(file).toLowerCase()] || 'image/png';
+  const m = /^bytes=(\d+)-(\d*)$/.exec(range || '');
+  const start = m ? Number(m[1]) : 0;
+  const end = m && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  if (start > end) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  const headers = { 'Content-Type': type, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' };
+  if (m) headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+  return new Response(Readable.toWeb(fs.createReadStream(file, { start, end })), { status: m ? 206 : 200, headers });
+}
+
 async function handleAppRequest(request) {
   const url = new URL(request.url);
   let file;
@@ -246,11 +338,15 @@ async function handleAppRequest(request) {
   } else if (url.host === 'rom') {
     // app://rom/<encoded path>[/<name>.sfc] — the optional suffix only gives extension-less ROMs an extension.
     file = path.normalize(decodeURIComponent(url.pathname.slice(1).split('/')[0]));
-    if (!isInside(config.romFolder, file)) return new Response('Forbidden', { status: 403 });
+    if (!isPlayable(file)) return new Response('Forbidden', { status: 403 });
+  } else if (url.host === 'cover' || url.host === 'media') {
+    file = features.fileFor(url.host, url.pathname);
+    if (!file) return new Response('Not found', { status: 404 });
   } else {
     return new Response('Not found', { status: 404 });
   }
   if (!fs.existsSync(file)) return new Response('Not found', { status: 404 });
+  if (url.host === 'media') return part(file, request.headers.get('range'));
   const res = await net.fetch(pathToFileURL(file).toString());
   const headers = new Headers(res.headers);
   headers.set('Access-Control-Allow-Origin', 'app://launcher');
@@ -259,13 +355,13 @@ async function handleAppRequest(request) {
 }
 
 // ---------- Saves (SRAM, state slots and screenshots) ----------
-// key = game id, or "id-auto" / "id-1".."id-4" for slots.
-const SAFE_KEY = /^[a-f0-9]{16}(-(auto|[1-4]))?$/;
+// key = game id, or "id-auto" / "id-1".."id-8" for slots.
+const SAFE_KEY = /^[a-f0-9]{16}(-(auto|[1-8]))?$/;
 const DATA_EXT = { saves: '.srm', states: '.state', shots: '.png', cheats: '.json' };
-const SLOTS = ['auto', '1', '2', '3', '4'];
+const SLOTS = ['auto', '1', '2', '3', '4', '5', '6', '7', '8'];
 function dataFile(kind, key) {
   if (!DATA_EXT[kind] || typeof key !== 'string' || !SAFE_KEY.test(key)) return null;
-  const dir = path.join(app.getPath('userData'), kind);
+  const dir = path.join(dataRoot(), kind);
   fs.mkdirSync(dir, { recursive: true });
   return path.join(dir, key + DATA_EXT[kind]);
 }
@@ -285,73 +381,21 @@ function findClassicSram(romPath) {
   return null;
 }
 
-// ---------- Automatic box art (libretro-thumbnails) ----------
-const THUMBS_BASE = 'https://thumbnails.libretro.com/Nintendo%20-%20Super%20Nintendo%20Entertainment%20System/Named_Boxarts/';
-const ROMAN = { ii: '2', iii: '3', iv: '4', vi: '6', vii: '7', viii: '8' };
-function normTitle(s) {
-  return s
-    .normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[([][^)\]]*[)\]]/g, ' ')
-    .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .split(' ')
-    .filter((w) => w && w !== 'the')
-    .map((w) => ROMAN[w] || w)
-    .join(' ');
-}
-const REGION_RANK = ['(USA)', '(USA, Europe)', '(World)', '(Europe)', '(Spain)', '(Japan, USA)', '(Japan)'];
-function regionScore(name) {
-  const i = REGION_RANK.findIndex((r) => name.includes(r));
-  return (i === -1 ? 10 : i)
-    + (/\((Beta|Proto|Sample|Demo)/i.test(name) ? 20 : 0)
-    + (/\((Virtual Console|Korea)/i.test(name) ? 8 : 0)
-    + (/\(Rev /i.test(name) ? 1 : 0);
-}
-
+// ---------- Automatic box art (see covers.js) ----------
+const getUrl = (url) => net.fetch(url, { headers: { 'User-Agent': 'PixelCouch' }, signal: AbortSignal.timeout(30000) });
 async function loadThumbIndex() {
-  const cache = path.join(app.getPath('userData'), 'covers-index.json');
+  const cache = path.join(app.getPath('userData'), 'covers-index-2.json');
+  const read = () => { try { const l = JSON.parse(fs.readFileSync(cache, 'utf8')); return Array.isArray(l) && l.length ? l : null; } catch { return null; } };
+  try { if (Date.now() - fs.statSync(cache).mtimeMs < 7 * 24 * 3600 * 1000 && read()) return read(); } catch {}
   try {
-    const st = fs.statSync(cache);
-    if (Date.now() - st.mtimeMs < 7 * 24 * 3600 * 1000) return JSON.parse(fs.readFileSync(cache, 'utf8'));
-  } catch {}
-  const res = await net.fetch(THUMBS_BASE);
-  if (!res.ok) throw new Error('The box art server did not respond');
-  const html = await res.text();
-  const names = [...html.matchAll(/href="([^"?/]+)\.png"/g)].map((m) => decodeURIComponent(m[1]).replace(/&amp;/g, '&'));
-  fs.writeFileSync(cache, JSON.stringify(names));
-  return names;
-}
-
-function buildMatcher(names) {
-  const byKey = new Map();
-  for (const name of names) {
-    const key = normTitle(name);
-    const prev = byKey.get(key);
-    if (!prev || regionScore(name) < regionScore(prev)) byKey.set(key, name);
+    const names = await covers.loadNames(getUrl);
+    fs.writeFileSync(cache, JSON.stringify(names));
+    return names;
+  } catch (err) {
+    const old = read(); // better an old list than none
+    if (old) return old;
+    throw err;
   }
-  const entries = [...byKey.entries()].map(([key, name]) => ({ key, name, tokens: new Set(key.split(' ')) }));
-  return (title) => {
-    const tries = [title];
-    if (title.includes(' - ')) tries.push(title.split(' - ')[0]); // hacks: "Super Mario World - Brutal Mario"
-    for (const t of tries) {
-      const key = normTitle(t);
-      if (!key) continue;
-      if (byKey.has(key)) return byKey.get(key);
-      // Word-overlap match (e.g. "Breath of Fire 2" vs "Breath of Fire II").
-      const tokens = new Set(key.split(' '));
-      let best = null;
-      let bestScore = 0;
-      for (const e of entries) {
-        let common = 0;
-        for (const tk of tokens) if (e.tokens.has(tk)) common++;
-        const score = common / (tokens.size + e.tokens.size - common);
-        if (score > bestScore || (score === bestScore && best && e.key.length < best.key.length)) { best = e; bestScore = score; }
-      }
-      if (best && bestScore >= 0.75) return best.name;
-    }
-    return null;
-  };
 }
 
 let coversRunning = false;
@@ -359,25 +403,28 @@ async function fetchCovers(send) {
   if (coversRunning) return { ok: false, reason: 'busy' };
   coversRunning = true;
   try {
-    const games = (await scanFolder(config.romFolder)).filter((g) => !g.cover);
+    const games = (await scanAll()).filter((g) => !g.cover);
     if (!games.length) return { ok: true, found: 0, missing: 0, total: 0 };
     send({ phase: 'index', done: 0, total: games.length });
-    const match = buildMatcher(await loadThumbIndex());
+    const match = covers.buildMatcher(await loadThumbIndex());
     let done = 0;
     let found = 0;
     const queue = [...games];
     const worker = async () => {
       while (queue.length) {
         const g = queue.shift();
-        const name = match(g.title);
+        let name = match(g.title);
+        if (!name && !/^(ZIP|JMA)$/.test(g.ext)) {
+          try { name = match(covers.insideTitle(await fs.promises.readFile(g.path))); } catch {}
+        }
         if (name) {
           try {
-            const res = await net.fetch(THUMBS_BASE + encodeURIComponent(name) + '.png');
-            if (res.ok) {
+            const data = await covers.download(getUrl, name);
+            if (data) {
               const dir = path.join(path.dirname(g.path), 'covers');
               fs.mkdirSync(dir, { recursive: true });
               const base = g.noExt ? path.basename(g.path) : path.basename(g.path).replace(/\.[^.]+$/, '');
-              fs.writeFileSync(path.join(dir, base + '.png'), Buffer.from(await res.arrayBuffer()));
+              fs.writeFileSync(path.join(dir, base + '.png'), data);
               found++;
             }
           } catch {}
@@ -435,6 +482,17 @@ function createWindow() {
     }
   }
 
+  // Closing in the middle of a game saves it first.
+  let closing = false;
+  mainWindow.on('close', (e) => {
+    if (closing || !uiReady || mainWindow.webContents.isCrashed()) return;
+    e.preventDefault();
+    closing = true;
+    const go = () => { if (!mainWindow.isDestroyed()) mainWindow.close(); };
+    ipcMain.once('window:saved', go);
+    setTimeout(go, 4000);
+    mainWindow.webContents.send('window:closing');
+  });
   mainWindow.on('enter-full-screen', () => mainWindow.webContents.send('window:fullscreen', true));
   mainWindow.on('leave-full-screen', () => mainWindow.webContents.send('window:fullscreen', false));
   mainWindow.loadURL('app://launcher/renderer/index.html');
@@ -455,6 +513,7 @@ function recordRecent(romPath) {
 
 // ---------- IPC ----------
 app.whenReady().then(() => {
+  if (app.isPackaged) app.setAppUserModelId('io.github.angel-cm-dev.pixelcouch'); // the same as the shortcut, so the taskbar knows both are one
   try { migrateFromOldName(); } catch (err) { console.warn('[pixelcouch] migration failed', err); }
   config = loadConfig();
   if (!config.emulatorPath || !fs.existsSync(config.emulatorPath)) {
@@ -463,6 +522,14 @@ app.whenReady().then(() => {
   }
 
   protocol.handle('app', handleAppRequest);
+  features.register({
+    config: () => config, saveConfig: () => saveConfig(config), win: () => mainWindow, isInside, isPlayable, inLibrary, root: dataRoot, cleanName, text: dialogText, extensions: ROM_EXTENSIONS,
+  });
+  desktop.register({
+    config: () => config, saveConfig: () => saveConfig(config), win: () => mainWindow, root: dataRoot, roots, isInside, isPlayable, inLibrary, extensions: ROM_EXTENSIONS,
+    games: () => library, romData: features.romData, text: dialogText, profileChanged: features.profileChanged,
+  });
+  ipcMain.handle('open:ready', () => { uiReady = true; const g = pendingOpen; pendingOpen = null; return g; });
 
   // The PIN of kids mode is kept apart, only as a salted hash, and never sent to the interface.
   const pinFile = () => path.join(app.getPath('userData'), 'kids-pin.json');
@@ -486,8 +553,8 @@ app.whenReady().then(() => {
     } catch { return false; }
   });
 
-  ipcMain.handle('trash:list', (_e, id) => (GAME_ID.test(id) ? saves.trashList(app.getPath('userData'), id) : []));
-  ipcMain.handle('trash:read', (_e, name, ext) => saves.trashRead(app.getPath('userData'), String(name), ext));
+  ipcMain.handle('trash:list', (_e, id) => (GAME_ID.test(id) ? saves.trashList(dataRoot(), id) : []));
+  ipcMain.handle('trash:read', (_e, name, ext) => saves.trashRead(dataRoot(), String(name), ext));
 
   ipcMain.handle('backup:save', async () => {
     const res = await dialog.showSaveDialog(mainWindow, {
@@ -496,7 +563,7 @@ app.whenReady().then(() => {
     });
     if (res.canceled || !res.filePath) return null;
     try {
-      const { zip, count } = saves.backup(app.getPath('userData'));
+      const { zip, count } = saves.backup(dataRoot());
       fs.writeFileSync(res.filePath, zip);
       return { ok: true, count };
     } catch (err) { console.warn('[pixelcouch] backup', err); return { ok: false }; }
@@ -506,7 +573,7 @@ app.whenReady().then(() => {
     if (res.canceled || !res.filePaths[0]) return null;
     try {
       if (fs.statSync(res.filePaths[0]).size > 400 * 1048576) return { ok: false };
-      const count = saves.restore(app.getPath('userData'), fs.readFileSync(res.filePaths[0]));
+      const count = saves.restore(dataRoot(), fs.readFileSync(res.filePaths[0]));
       return { ok: count > 0, count };
     } catch (err) { console.warn('[pixelcouch] restore', err); return { ok: false }; }
   });
@@ -514,7 +581,7 @@ app.whenReady().then(() => {
   ipcMain.handle('config:get', () => config);
 
   ipcMain.handle('config:set', (_e, patch) => {
-    const allowed = ['fullscreen', 'hideMenu', 'theme', 'favorites', 'playMode', 'sounds', 'uiMode', 'lang', 'videoProfile', 'videoByGame', 'frame', 'music', 'collections', 'controls', 'kids'];
+    const allowed = ['fullscreen', 'hideMenu', 'theme', 'favorites', 'playMode', 'sounds', 'uiMode', 'lang', 'videoProfile', 'videoByGame', 'frame', 'music', 'collections', 'controls', 'kids', 'keys', 'rumble', 'titles', 'sort', 'hidden', 'marks', 'gameSet', 'playSet', 'macros', 'timeline', 'layout', 'cardSize', 'moreFilters', 'textSize', 'contrast'];
     for (const key of allowed) if (key in patch) config[key] = patch[key];
     saveConfig(config);
     return config;
@@ -528,16 +595,20 @@ app.whenReady().then(() => {
     });
     if (res.canceled || !res.filePaths[0]) return null;
     config.romFolder = res.filePaths[0];
+    config.folders = config.folders.filter((d) => d !== config.romFolder);
     if (!config.emulatorPath) config.emulatorPath = findEmulator();
     saveConfig(config);
+    desktop.watch();
     return config;
   });
 
   ipcMain.handle('roms:scan', async () => {
-    if (!config.romFolder || !fs.existsSync(config.romFolder)) return { ok: false, games: [], config };
-    const games = await scanFolder(config.romFolder);
-    migratePathsToIds(games);
-    return { ok: true, games, config };
+    if (!roots().some((r) => fs.existsSync(r))) return { ok: false, games: [], hidden: [], config };
+    const found = await scanAll();
+    migratePathsToIds(found);
+    library = withOwnNames(found);
+    const out = new Set(config.hidden);
+    return { ok: true, games: library.filter((g) => !out.has(g.id)), hidden: library.filter((g) => out.has(g.id)).map((g) => ({ id: g.id, title: g.title })), config };
   });
 
   ipcMain.handle('emulator:pick', async () => {
@@ -555,7 +626,7 @@ app.whenReady().then(() => {
   // Open the game in classic Snes9x (separate window).
   ipcMain.handle('game:launchExternal', (_e, romPath) => {
     if (!config.emulatorPath || !fs.existsSync(config.emulatorPath)) return { ok: false, reason: 'no-emulator' };
-    if (!isInside(config.romFolder, romPath) || !fs.existsSync(romPath)) return { ok: false, reason: 'no-rom' };
+    if (!isPlayable(romPath)) return { ok: false, reason: 'no-rom' };
     const args = [];
     if (config.fullscreen) args.push('-fullscreen');
     if (config.hideMenu) args.push('-hidemenu');
@@ -570,7 +641,7 @@ app.whenReady().then(() => {
   });
 
   ipcMain.handle('game:played', (_e, romPath) => {
-    if (!isInside(config.romFolder, romPath) || !fs.existsSync(romPath)) return config.recents;
+    if (!isPlayable(romPath)) return config.recents;
     return recordRecent(romPath);
   });
 
@@ -583,14 +654,22 @@ app.whenReady().then(() => {
   ipcMain.handle('data:write', (_e, kind, key, bytes) => {
     const file = dataFile(kind, key);
     if (!file || !(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > 64 * 1024 * 1024) return false;
-    if (kind === 'states') saves.keepReplaced(app.getPath('userData'), key); // the old one goes to the trash
+    if (kind === 'states') saves.keepReplaced(dataRoot(), key); // the old one goes to the trash
     fs.writeFileSync(file, Buffer.from(bytes));
+    return true;
+  });
+
+  // Undoing a save in an empty slot: it goes to the trash, not lost.
+  ipcMain.handle('data:clearSlot', (_e, key) => {
+    if (!/^[a-f0-9]{16}-[1-8]$/.test(key)) return false;
+    saves.keepReplaced(dataRoot(), key);
+    for (const kind of ['states', 'shots']) fs.rmSync(dataFile(kind, key), { force: true });
     return true;
   });
 
   // Classic Snes9x save for this ROM (imported the first time the game is opened).
   ipcMain.handle('data:classicSram', (_e, romPath) => {
-    if (!isInside(config.romFolder, romPath)) return null;
+    if (!isPlayable(romPath) || config.profile) return null; // it belongs to the first profile
     const file = findClassicSram(romPath);
     return file ? new Uint8Array(fs.readFileSync(file)) : null;
   });
@@ -615,6 +694,7 @@ app.whenReady().then(() => {
   });
 
   createWindow();
+  openFromWindows(process.argv);
 });
 
 app.on('window-all-closed', () => app.quit());

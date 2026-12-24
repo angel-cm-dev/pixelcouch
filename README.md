@@ -28,6 +28,9 @@
   <img src="docs/screenshots/library.png" alt="PixelCouch library with box art, search, filters and the Continue playing banner" width="92%">
 </p>
 
+### New in 1.6
+Right-click menu, several folders, list view, desktop shortcuts, profiles, automatic copies, statistics, timeline, undo (F3), slow motion (F2), frame by frame (F7), small window on top (F6), combined buttons, frames, and settings for each game.
+
 ## ✨ Why PixelCouch?
 
 Classic emulators are amazing at emulation and terrible at *browsing*. PixelCouch is a modern front-end
@@ -52,6 +55,9 @@ for the [Snes9x](https://github.com/snes9xgit/snes9x) core that focuses on every
 - Clean titles: `(USA) [!] [T+Spa] (V1.1)` tags become badges
 - Instant, accent-insensitive search
 - Favorites, recently played and **filters** (originals / hacks, region, subfolder)
+- **Drag games** onto the window, or open them with a double click in Windows
+- Year, genre, players, play time and a *Surprise me* button
+- Apply **IPS / UPS / BPS patches** without touching the original
 
 </td>
 <td width="50%" valign="top">
@@ -72,15 +78,19 @@ for the [Snes9x](https://github.com/snes9xgit/snes9x) core that focuses on every
 - Custom pause menu (<kbd>Esc</kbd> or <kbd>Select</kbd>+<kbd>Start</kbd>)
 - **⏩ Fast-forward** and **⏪ rewind** (hold <kbd>Space</kbd> / <kbd>Backspace</kbd> or RT / LT)
 - Fullscreen with <kbd>F11</kbd>, auto-hiding toolbar
+- **Pictures** (<kbd>F9</kbd>) and **clips** (<kbd>F10</kbd>) with their own gallery
+- **Play online** with a friend, who does not need the game
+- **Achievements** with your [RetroAchievements](https://retroachievements.org) account
 
 </td>
 <td valign="top">
 
 ### 💾 Saves that just work
-- **4 save slots per game** with screenshots and dates, plus an autosave on exit
+- **8 save slots per game** with screenshots and dates, plus an autosave on exit
 - In-game saves (SRAM) are written every 30 s and on exit
 - **Imports your classic Snes9x saves** automatically
 - Blank saves can never overwrite real progress
+- **Same saves on the PC and the TV** over your Wi-Fi
 
 </td>
 </tr>
@@ -96,7 +106,7 @@ for the [Snes9x](https://github.com/snes9xgit/snes9x) core that focuses on every
 <td valign="top">
 
 ### 🎨 Polish
-- Three themes: **Galaxy**, **Neon** and **Console** (light)
+- Six themes: **Galaxy**, **Neon**, **Arcade**, **Handheld**, **Midnight** and **Console** (light)
 - Animated pixel-star background and smooth micro-interactions
 - Subtle synthesized UI sounds (can be turned off)
 - **English & Español**, auto-detected
@@ -141,6 +151,7 @@ for the [Snes9x](https://github.com/snes9xgit/snes9x) core that focuses on every
 | Pause (in game) | **Select + Start** or Home | <kbd>Esc</kbd> |
 | Fast-forward / rewind (hold) | **RT / LT** | <kbd>Space</kbd> / <kbd>Backspace</kbd> |
 | Quick save / load | — | <kbd>F5</kbd> / <kbd>F8</kbd> |
+| Picture / clip | Pause → More | <kbd>F9</kbd> / <kbd>F10</kbd> |
 
 In-game buttons map like a real SNES pad. Keyboard: A = <kbd>Z</kbd>, B = <kbd>X</kbd>, X = <kbd>A</kbd>,
 Y = <kbd>S</kbd>, L/R = <kbd>Q</kbd>/<kbd>E</kbd>, Start = <kbd>Enter</kbd>, Select = <kbd>V</kbd>.
@@ -202,10 +213,18 @@ game whose file name contains the text, and `PIXELCOUCH_SHOTS=<folder>` saves a 
 
 ```
 main.js              Electron main process: settings, ROM scan, app:// protocol, saves, box art
+features.js          Adding games, play time, captures, TV, achievements and updates
+covers.js, info.js   Box art; year, genre and text of each game
+patch.js             IPS, UPS and BPS patches
+sync.js, backup.js   Saves shared with the TV; copies and trash
+retro.js             RetroAchievements
 preload.js           Safe IPC bridge
 renderer/
   index.html         UI markup (translated through data-i18n attributes)
   app.js             Library, filters, Continue playing, embedded player, pause menu, save slots
+  extras.js, more.js Pages of the side panel
+  cheevos.js         Rules of the achievements
+  net.js             Online play (WebRTC)
   player.html/.js    Isolated frame that boots the Snes9x WebAssembly core
   i18n.js            English and Spanish strings
   gamepad.js         Gamepad API reader with auto-repeat

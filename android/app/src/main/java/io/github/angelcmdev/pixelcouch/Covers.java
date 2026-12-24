@@ -84,7 +84,8 @@ final class Covers {
     }
 
     // ---- Download (libretro-thumbnails), only when the person asks ----
-    private static final String BASE = "https://thumbnails.libretro.com/Nintendo%20-%20Super%20Nintendo%20Entertainment%20System/Named_Boxarts/";
+    private static final String API = "https://api.github.com/repos/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System/git/trees/";
+    private static final String BASE = "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System/master/Named_Boxarts/";
     static volatile boolean busy;
     interface Progress { void at(int done, int total, int found, String error); }
 
@@ -101,8 +102,8 @@ final class Covers {
                 for (Library.Game g : todo) {
                     String name = match(index, g.title);
                     if (name != null) try {
-                        byte[] d = get(BASE + URLEncoder.encode(name, "UTF-8").replace("+", "%20") + ".png", 4 << 20);
-                        if (Library.write(downloaded(app, g.id), d)) found++;
+                        byte[] d = picture(name, 2);
+                        if (d != null && Library.write(downloaded(app, g.id), d)) found++;
                     } catch (IOException e) { Log.w("PixelCouch", "cover " + g.title + ": " + e); }
                     int a = ++done, b = found;
                     main.post(() -> p.at(a, todo.size(), b, null));
@@ -118,15 +119,32 @@ final class Covers {
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
         h.setConnectTimeout(10000);
         h.setReadTimeout(20000);
+        h.setRequestProperty("User-Agent", "PixelCouch");
         try (InputStream in = h.getInputStream()) { return Library.readAll(in, max); } finally { h.disconnect(); }
+    }
+    /** Some files only contain the name of another one. */
+    private static byte[] picture(String name, int hops) throws IOException {
+        byte[] d = get(BASE + URLEncoder.encode(name, "UTF-8").replace("+", "%20") + ".png", 12 << 20);
+        if (d.length > 8 && (d[0] & 255) == 0x89 && d[1] == 'P') return d;
+        String link = d.length < 300 ? new String(d, StandardCharsets.UTF_8).trim() : "";
+        return hops > 0 && link.matches("[^/\\\\]+\\.png") ? picture(link.substring(0, link.length() - 4), hops - 1) : null;
     }
     private static Map<String, String> index() throws IOException {
         Map<String, String> out = new HashMap<>();
-        Matcher m = Pattern.compile("href=\"([^\"?/]+)\\.png\"").matcher(new String(get(BASE, 8 << 20), StandardCharsets.UTF_8));
-        while (m.find()) {
-            String n = URLDecoder.decode(m.group(1).replace("+", "%2B"), "UTF-8").replace("&amp;", "&"), k = key(n), old = out.get(k);
+        try {
+            org.json.JSONArray top = new org.json.JSONObject(new String(get(API + "master", 1 << 20), StandardCharsets.UTF_8)).getJSONArray("tree");
+            String sha = null;
+            for (int i = 0; i < top.length(); i++) if (top.getJSONObject(i).getString("path").equals("Named_Boxarts")) sha = top.getJSONObject(i).getString("sha");
+            if (sha == null) throw new IOException("box art list not found");
+            org.json.JSONArray all = new org.json.JSONObject(new String(get(API + sha, 8 << 20), StandardCharsets.UTF_8)).getJSONArray("tree");
+            for (int i = 0; i < all.length(); i++) {
+            String n = all.getJSONObject(i).getString("path");
+            if (!n.endsWith(".png")) continue;
+            n = n.substring(0, n.length() - 4);
+            String k = key(n), old = out.get(k);
             if (old == null || rank(n) < rank(old)) out.put(k, n);
-        }
+            }
+        } catch (org.json.JSONException e) { throw new IOException(e); }
         return out;
     }
     private static int rank(String n) {

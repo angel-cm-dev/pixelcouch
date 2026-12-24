@@ -1,7 +1,7 @@
 {
   "name": "pixelcouch",
   "productName": "PixelCouch",
-  "version": "1.4.0",
+  "version": "1.6.0",
   "description": "A gorgeous, couch-ready launcher for Snes9x: box art, save slots, rewind and full controller support.",
   "author": "angel-cm-dev",
   "license": "GPL-3.0-or-later",
@@ -32,7 +32,7 @@
     "postinstall": "node build/copy-vendor.js",
     "icon": "electron build/make-icon.js",
     "screenshots": "electron build/screenshots.js",
-    "dist": "node build/copy-vendor.js && electron-builder --win nsis"
+    "dist": "node build/copy-vendor.js && electron-builder --win nsis --publish never"
   },
   "devDependencies": {
     "@emulatorjs/core-snes9x": "4.2.3",
@@ -52,6 +52,15 @@
       "main.js",
       "preload.js",
       "backup.js",
+      "backup-worker.js",
+      "check.js",
+      "desktop.js",
+      "covers.js",
+      "features.js",
+      "info.js",
+      "patch.js",
+      "retro.js",
+      "sync.js",
       "renderer/**/*",
       "vendor/**/*",
       "emulator/snes9x-x64.exe",
@@ -72,6 +81,29 @@
       "createStartMenuShortcut": true,
       "shortcutName": "PixelCouch",
       "artifactName": "PixelCouch-Setup-${version}.${ext}"
-    }
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "sfc",
+          "smc",
+          "fig",
+          "swc"
+        ],
+        "name": "Super Nintendo game",
+        "description": "Super Nintendo game",
+        "role": "Viewer"
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "angel-cm-dev",
+        "repo": "pixelcouch"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
   }
 }

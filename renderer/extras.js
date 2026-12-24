@@ -9,12 +9,17 @@ window.extras = (() => {
   let back = null;
 
   const ICONS = {
+    note: 'M5 4h14v16H5zM8.5 9h7M8.5 12.5h7M8.5 16h4', bars: 'M5 20V10M12 20V4M19 20v-7', link: 'M10 14l4-4M8 11l-2.5 2.5a3.5 3.5 0 0 0 5 5L13 16M16 13l2.5-2.5a3.5 3.5 0 0 0-5-5L11 8', undo: 'M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9',
+    eye: 'M3 3l18 18M10 6.3A9 9 0 0 1 21 12a14 14 0 0 1-2.6 3.3M6.5 8A14 14 0 0 0 3 12a9.300 9.300 0 0 0 13 4.600', search: 'M10.500 4a6.500 6.500 0 0 1 0 13 6.500 6.500 0 0 1 0-13zM15.500 15.500L20 20', bolt: 'M13 3L5 13.500h6L10 21l8-10.500h-6z',
+    cloud: 'M7 18.500a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 11a3.800 3.800 0 0 1-.5 7.500z', mini: 'M3.500 5h17v14h-17zM12 12h6v4.500h-6z', step: 'M6 5v14l9-7zM18 5v14',
     play: 'M7 4.5v15l12-7.5z', pause: 'M8 5v14M16 5v14', next: 'M5 5v14l9-7zM18.5 5v14', prev: 'M19 5v14l-9-7zM5.5 5v14',
     up: 'M4 9.5h3.5l4.5-4v13l-4.5-4H4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11', down: 'M5 12h14', mute: 'M4 9.5h3.5l4.5-4v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5',
     music: 'M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z', pad: 'M8 7h8a5 5 0 0 1 5 5v2.5a2.8 2.8 0 0 1-5 1.7l-1-1.2H9l-1 1.2a2.8 2.8 0 0 1-5-1.7V12a5 5 0 0 1 5-5z',
     back: 'M15 5l-7 7 7 7', plus: 'M12 5v14M5 12h14', stack: 'M12 3.5l8.5 4.5-8.5 4.5L3.5 8zM3.5 12l8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
     kids: 'M12 3.5a4 4 0 0 1 0 8 4 4 0 0 1 0-8zM5 20.5a7 7 0 0 1 14 0', clock: 'M12 3.5a8.5 8.5 0 0 1 0 17 8.5 8.5 0 0 1 0-17zM12 7.5v5l3.2 2', box: 'M4 8l8-4.5L20 8v8l-8 4.5L4 16zM4 8l8 4.5L20 8M12 12.5v8',
     load: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M4 19.5h16', restart: 'M20 12a8 8 0 1 1-2.6-5.9M20.5 3.5V8H16', check: 'M5 12.5l4.5 4.5L19 7', trash: 'M4.5 7h15M9.5 7V4h5v3M6.5 7l1 13h9l1-13',
+    text: 'M5 6V4.5h14V6M12 4.5v15M9 19.5h6', image: 'M4 4h16v16H4zM4 16l5-5 4 4 2.5-2.5L20 17M15 8.5h.01', video: 'M3.5 6.5h12v11h-12zM15.5 10.5l5-3v9l-5-3', patch: 'M9 4H5v4M15 4h4v4M9 20H5v-4M15 20h4v-4M9 12h6M12 9v6',
+    folder: 'M3 6.5h6l2 2h10v10.5H3z', sync: 'M4 11a8 8 0 0 1 14-4.5L20.5 9M20.5 4v5h-5M20 13a8 8 0 0 1-14 4.5L3.5 15M3.5 20v-5h5', trophy: 'M8 4h8v6a4 4 0 0 1-8 0zM8 5.5H4.5A3.5 3.5 0 0 0 8 10M16 5.5h3.5A3.5 3.5 0 0 1 16 10M12 14v4M8.5 20h7', copy: 'M8 8h12v12H8zM16 8V4H4v12h4', info: 'M12 3.5a8.5 8.5 0 0 1 0 17 8.5 8.5 0 0 1 0-17zM12 11v5.5M12 7.8v.1',
   };
   const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 
@@ -22,6 +27,9 @@ window.extras = (() => {
   const isOpen = () => !!root && !root.hidden;
   const controls = () => [...root.querySelectorAll('button, input')].filter((e) => !e.disabled);
   function page(label, title, onBack, focusKey) {
+    stopCapture();
+    delete document.documentElement.dataset.tune;
+    root.classList.remove('wide');
     const box = $('#extras-rows');
     $('#extras-label').textContent = label;
     $('#extras-title').textContent = title;
@@ -60,6 +68,8 @@ window.extras = (() => {
   }
   function close() {
     if (!isOpen()) return;
+    stopCapture();
+    delete document.documentElement.dataset.tune;
     root.hidden = true;
     back = null;
     document.activeElement?.blur();
@@ -67,11 +77,12 @@ window.extras = (() => {
     x.closed?.();
   }
   function goBack() { x.sfx.play('back'); (back || close)(); }
-  function move(d) {
+  function move(d, vertical) {
     const list = controls();
     if (!list.length) return;
     const at = list.indexOf(document.activeElement);
-    const el = list[(at + d + list.length) % list.length];
+    const step = vertical && document.activeElement?.closest('.ctl-grid') ? d * 2 : d; // the table has two columns
+    const el = list[(at + step + list.length) % list.length];
     el.focus();
     el.scrollIntoView({ block: 'nearest' });
     x.sfx.play('move');
@@ -79,18 +90,20 @@ window.extras = (() => {
   /** Returns true when the key was used here. */
   function onKey(e) {
     if (!isOpen()) return false;
+    if (capture) { captureKey(e); return true; }
     const typing = document.activeElement?.tagName === 'INPUT';
     if (e.key === 'Escape') { e.preventDefault(); goBack(); }
-    else if (e.key === 'ArrowDown' || (e.key === 'ArrowRight' && !typing)) { e.preventDefault(); move(1); }
-    else if (e.key === 'ArrowUp' || (e.key === 'ArrowLeft' && !typing)) { e.preventDefault(); move(-1); }
+    else if (e.key === 'ArrowDown' || (e.key === 'ArrowRight' && !typing)) { e.preventDefault(); move(1, e.key === 'ArrowDown'); }
+    else if (e.key === 'ArrowUp' || (e.key === 'ArrowLeft' && !typing)) { e.preventDefault(); move(-1, e.key === 'ArrowUp'); }
+    else if (e.key === 'Delete' && document.activeElement?.closest('.ctl-grid')) document.activeElement.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     else if (e.key === 'Tab') { e.preventDefault(); move(e.shiftKey ? -1 : 1); }
     return true;
   }
   function onPad({ type, name }) {
     if (!isOpen()) return false;
-    if (type === 'release') return true;
-    if (name === 'UP' || name === 'LEFT') move(-1);
-    else if (name === 'DOWN' || name === 'RIGHT') move(1);
+    if (type === 'release' || capture || performance.now() < quietUntil) return true;
+    if (name === 'UP' || name === 'LEFT') move(-1, name === 'UP');
+    else if (name === 'DOWN' || name === 'RIGHT') move(1, name === 'DOWN');
     else if (name === 'A' && type === 'press') document.activeElement?.click();
     else if ((name === 'B' || name === 'START') && type === 'press') goBack();
     return true;
@@ -103,15 +116,16 @@ window.extras = (() => {
     const input = document.createElement('input');
     input.maxLength = max;
     input.autocomplete = 'off';
-    if (secret) { input.type = 'password'; input.inputMode = 'numeric'; }
+    if (secret) { input.type = 'password'; if (secret !== 'text') input.inputMode = 'numeric'; }
     const ok = document.createElement('button');
     ok.className = 'btn btn-primary';
     ok.textContent = 'OK';
     form.append(input, ok);
-    form.addEventListener('submit', (e) => { e.preventDefault(); done(input.value.trim()); });
+    form.addEventListener('submit', (e) => { e.preventDefault(); done(secret === 'text' ? input.value : input.value.trim()); });
     p.add(form);
     p.row('back', T('Volver', 'Back'), null, goBack);
     input.focus();
+    return input;
   }
 
   // ---------- Music ----------
@@ -164,18 +178,18 @@ window.extras = (() => {
     p.row('trash', T('Borrar', 'Delete'), null, async () => { const c = { ...all() }; delete c[n]; await store(c); x.collectionRemoved(n); collections(); });
     p.end();
   }
-  function gameCollections(g, focus) {
-    const p = page(T('Colecciones', 'Collections'), g.title, () => game(g), focus);
+  function gameCollections(g, focus, onBack) {
+    const p = page(T('Colecciones', 'Collections'), g.title, onBack || (() => game(g)), focus);
     for (const [n, ids] of Object.entries(all())) {
       p.check(n, ids.includes(g.id), async () => {
         const c = { ...all() };
         c[n] = c[n].includes(g.id) ? c[n].filter((i) => i !== g.id) : [...c[n], g.id];
         await store(c);
         x.render();
-        gameCollections(g, n);
+        gameCollections(g, n, onBack);
       }, n);
     }
-    p.row('plus', T('Nueva colección', 'New collection'), null, () => ask(g.title, T('Nombre', 'Name'), { onBack: () => gameCollections(g) }, async (n) => { await addCollection(n); gameCollections(g); }));
+    p.row('plus', T('Nueva colección', 'New collection'), null, () => ask(g.title, T('Nombre', 'Name'), { onBack: () => gameCollections(g, null, onBack) }, async (n) => { await addCollection(n); gameCollections(g, null, onBack); }));
     p.row('back', T('Volver', 'Back'), null, goBack);
     p.end();
   }
@@ -187,9 +201,142 @@ window.extras = (() => {
     p.row('play', started ? T('Seguir jugando', 'Continue playing') : T('Jugar', 'Play'), null, () => { close(); x.launch(g, { resume: started }); });
     if (started) p.row('restart', T('Empezar desde el inicio', 'Start over'), null, () => { close(); x.launch(g, {}); });
     p.row('star', fav ? T('Quitar de favoritos', 'Remove from favorites') : T('Agregar a favoritos', 'Add to favorites'), null, () => { close(); x.toggleFavorite(g); });
-    if (!kidsOn()) p.row('stack', T('Colecciones', 'Collections'), null, () => gameCollections(g));
+    if (!kidsOn()) {
+      p.row('stack', T('Colecciones', 'Collections'), null, () => gameCollections(g));
+      p.row('note', T('Estado y nota', 'State and note'), null, () => window.desk.marks(g, () => game(g)));
+      p.row('bars', T('Ajustes de este juego', 'Settings of this game'), null, () => window.desk.playPage(g, () => game(g)));
+    }
+    p.row('info', T('Ficha del juego', 'About this game'), null, () => window.more.info(g));
     p.row('back', T('Volver', 'Back'), null, goBack);
     p.end();
+  }
+
+  // ---------- Keyboard and controllers ----------
+  const PK = window.pixelKeys;
+  let player = 0;
+  let capture = null; // { kind, at, cell, timer, frame }
+  let quietUntil = 0;
+  const KEY_NAME = () => ({ 13: 'Enter', 16: 'Shift', 17: 'Ctrl', 18: 'Alt', 9: 'Tab', 37: '←', 38: '↑', 39: '→', 40: '↓', 91: 'Win', 92: 'Win', 46: T('Supr', 'Del'), 45: 'Ins', 36: T('Inicio', 'Home'), 35: T('Fin', 'End'), 33: T('RePág', 'PgUp'), 34: T('AvPág', 'PgDn') });
+  function keyText(k) {
+    if (!k) return '—';
+    if (KEY_NAME()[k.code]) return KEY_NAME()[k.code];
+    return (k.name && k.name.length === 1 ? k.name.toUpperCase() : k.name) || (k.code >= 48 && k.code <= 90 ? String.fromCharCode(k.code) : `#${k.code}`);
+  }
+  const PAD_NAME = () => ({
+    BUTTON_1: 'A', BUTTON_2: 'B', BUTTON_3: 'X', BUTTON_4: 'Y', LEFT_TOP_SHOULDER: 'LB', RIGHT_TOP_SHOULDER: 'RB', LEFT_BOTTOM_SHOULDER: 'LT', RIGHT_BOTTOM_SHOULDER: 'RT',
+    SELECT: 'Select', START: 'Start', LEFT_STICK: 'L3', RIGHT_STICK: 'R3', DPAD_UP: T('Cruceta ↑', 'D-pad ↑'), DPAD_DOWN: T('Cruceta ↓', 'D-pad ↓'), DPAD_LEFT: T('Cruceta ←', 'D-pad ←'), DPAD_RIGHT: T('Cruceta →', 'D-pad →'),
+    'LEFT_STICK_Y:-1': T('Palanca ↑', 'Stick ↑'), 'LEFT_STICK_Y:+1': T('Palanca ↓', 'Stick ↓'), 'LEFT_STICK_X:-1': T('Palanca ←', 'Stick ←'), 'LEFT_STICK_X:+1': T('Palanca →', 'Stick →'),
+    'RIGHT_STICK_Y:-1': T('Palanca der. ↑', 'R stick ↑'), 'RIGHT_STICK_Y:+1': T('Palanca der. ↓', 'R stick ↓'), 'RIGHT_STICK_X:-1': T('Palanca der. ←', 'R stick ←'), 'RIGHT_STICK_X:+1': T('Palanca der. →', 'R stick →'),
+  });
+  const padText = (l) => (l.length ? l.map((v) => PAD_NAME()[v] || v.replace('GAMEPAD_', T('Botón ', 'Button '))).join(' / ') : '—');
+  const pads = () => [...(navigator.getGamepads?.() || [])].filter(Boolean);
+  async function storeKeys(list, focus) {
+    await x.setConfig({ keys: list });
+    x.applyControls();
+    keysPage(focus);
+  }
+  function stopCapture() {
+    if (!capture) return;
+    clearTimeout(capture.timer);
+    cancelAnimationFrame(capture.frame);
+    capture = null;
+    quietUntil = performance.now() + 350; // the button just captured must not press the menu too
+  }
+  /** Waits for a key or a button for another page. */
+  function captureFor(cell, kind, done, cancel) { startCapture(kind, 0, cell, '', { done, cancel }); }
+  function startCapture(kind, at, cell, focus, more = {}) {
+    const again = capture && capture.cell === cell;
+    if (capture) { const c = capture; stopCapture(); c.cell.classList.remove('wait'); c.cell.textContent = c.text; }
+    if (again) return;
+    capture = { kind, at, cell, focus, text: cell.textContent, ...more };
+    cell.classList.add('wait');
+    cell.textContent = kind === 'key' ? T('Pulsa una tecla…', 'Press a key…') : T('Pulsa un botón…', 'Press a button…');
+    capture.timer = setTimeout(() => { stopCapture(); (more.cancel || (() => keysPage(focus)))(); }, 8000);
+    if (kind !== 'pad') return;
+    let ready = false; // first let go of whatever opened this
+    const look = () => {
+      if (!capture) return;
+      const gp = pads()[player] || (player === 0 ? pads()[0] : null);
+      const now = gp ? PK.pressed(gp) : [];
+      if (!now.length) ready = true;
+      else if (ready && capture.done) { const { done } = capture; stopCapture(); x.sfx.play('save'); done(now[0]); return; }
+      else if (ready) { const label = now[0]; stopCapture(); x.sfx.play('save'); storeKeys(PK.setPad(x.state.config.keys, player, at, label), focus); return; }
+      capture.frame = requestAnimationFrame(look);
+    };
+    look();
+  }
+  function captureKey(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.repeat) return;
+    const { kind, at, focus, done, cancel } = capture;
+    if (e.key === 'Escape') { stopCapture(); (cancel || (() => keysPage(focus)))(); return; }
+    if (kind !== 'key') return;
+    if (done) { stopCapture(); done({ code: e.keyCode, name: e.key }); return; }
+    const next = PK.setKey(x.state.config.keys, player, at, { code: e.keyCode, name: e.key });
+    if (!next) { x.toast(T('PixelCouch ya usa esa tecla. Elige otra.', 'PixelCouch already uses that key. Choose another.'), 'error'); return; }
+    stopCapture();
+    x.sfx.play('save');
+    storeKeys(next, focus);
+  }
+  function keysPage(focus) {
+    const list = PK.clean(x.state.config.keys);
+    const p = page(T('Controles', 'Controls'), T('Teclado y mando', 'Keyboard and controller'), close, focus);
+    root.classList.add('wide');
+    const tabs = document.createElement('div');
+    tabs.className = 'segmented';
+    [0, 1].forEach((n) => {
+      const b = document.createElement('button');
+      b.className = 'seg';
+      b.setAttribute('aria-checked', String(n === player));
+      b.textContent = T('Jugador ', 'Player ') + (n + 1);
+      b.addEventListener('click', () => { player = n; x.sfx.play('move'); keysPage(); });
+      tabs.append(b);
+    });
+    p.add(tabs);
+    const gp = pads()[player];
+    p.note(gp ? `🎮 ${gp.id.replace(/\s*\(.*$/, '')}` : T('🎮 No hay mando para este jugador. Conéctalo y pulsa un botón.', '🎮 No controller for this player. Connect it and press a button.'));
+    const grid = document.createElement('div');
+    grid.className = 'ctl-grid';
+    for (const h of ['', T('Teclado', 'Keyboard'), T('Mando', 'Controller')]) { const e = document.createElement('b'); e.textContent = h; grid.append(e); }
+    const ARROWS = { Up: T('Arriba', 'Up'), Down: T('Abajo', 'Down'), Left: T('Izquierda', 'Left'), Right: T('Derecha', 'Right') };
+    let wanted = null;
+    PK.BUTTONS.forEach((b, i) => {
+      const tag = document.createElement('span');
+      tag.className = `ctl-tag tag-${b.name.toLowerCase()}`;
+      tag.textContent = ARROWS[b.name] || b.name;
+      grid.append(tag);
+      for (const kind of ['key', 'pad']) {
+        const cell = document.createElement('button');
+        const id = `${kind}${i}`;
+        cell.className = 'ctl-cell';
+        cell.textContent = kind === 'key' ? keyText(list[player].key[i]) : padText(list[player].pad[i]);
+        cell.setAttribute('aria-label', `${tag.textContent}, ${kind === 'key' ? T('teclado', 'keyboard') : T('mando', 'controller')}: ${cell.textContent}`);
+        cell.addEventListener('click', () => { x.sfx.play('select'); startCapture(kind, i, cell, id); });
+        cell.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          if (capture) return;
+          storeKeys(kind === 'key' ? PK.setKey(x.state.config.keys, player, i, null) : PK.setPad(x.state.config.keys, player, i, null), id);
+        });
+        if (id === focus) wanted = cell;
+        grid.append(cell);
+      }
+    });
+    p.add(grid);
+    p.note(T('Toca una casilla y pulsa la tecla o el botón. Supr o clic derecho la vacía. Vale para todos los juegos.', 'Pick a box and press the key or button. Del or right-click empties it. Used in every game.'));
+    const LEVELS = ['off', 'soft', 'normal', 'strong'];
+    const LEVEL_NAME = { off: T('Apagada', 'Off'), soft: T('Suave', 'Soft'), normal: 'Normal', strong: T('Fuerte', 'Strong') };
+    const level = LEVELS.includes(x.state.config.rumble) ? x.state.config.rumble : 'normal';
+    const vib = p.row('pad', T('Vibración', 'Vibration'), LEVEL_NAME[level], async () => { await x.setConfig({ rumble: LEVELS[(LEVELS.indexOf(level) + 1) % 4] }); x.applyControls(); keysPage('vib'); });
+    if (focus === 'vib') wanted = vib;
+    p.row('play', T('Probar vibración', 'Test vibration'), null, () => {
+      const gp = pads()[player] || pads()[0];
+      if (!gp) x.toast(T('No hay ningún mando conectado', 'No controller connected'), 'error');
+      else if (!window.rumble.shake(gp, 1, level === 'off' ? 'normal' : level)) x.toast(T('Este mando no tiene vibración o Windows no la permite', 'This controller has no vibration, or Windows does not allow it'), 'error');
+    });
+    p.row('restart', T('Valores normales', 'Defaults'), null, () => { const d = PK.clean(x.state.config.keys); d[player] = PK.defaults()[player]; storeKeys(d); });
+    p.row('back', T('Volver', 'Back'), null, goBack);
+    if (wanted) wanted.focus(); else grid.querySelector('.ctl-cell').focus();
   }
 
   // ---------- Controls of one game ----------
@@ -200,16 +347,16 @@ window.extras = (() => {
     const ok = c && Array.isArray(c.as) && c.as.length === 8 && c.as.every((k) => Number.isInteger(k) && k >= 0 && k < 8) && Array.isArray(c.turbo);
     return ok ? c : plain();
   }
-  function controlsPage(g, focus) {
+  function controlsPage(g, focus, onBack) {
     const c = gameControls(g.id);
     const put = async (next, key) => {
       const map = { ...(x.state.config.controls || {}) };
       if (next) map[g.id] = next; else delete map[g.id];
       await x.setConfig({ controls: map });
       x.applyControls();
-      controlsPage(g, key);
+      controlsPage(g, key, onBack);
     };
-    const p = page(T('Controles', 'Controls'), T('Solo para este juego', 'Only for this game'), close, focus);
+    const p = page(T('Controles', 'Controls'), T('Solo para este juego', 'Only for this game'), onBack || close, focus);
     p.note(T('Elige un botón para cambiar lo que hace.', 'Choose a button to change what it does.'));
     BTN.forEach((n, i) => p.row('pad', T('Botón ', 'Button ') + n, BTN[c.as[i]], () => { const as = [...c.as]; as[i] = (as[i] + 1) % 8; put({ ...c, as }, n); }, n));
     p.note(T('Turbo: se repite solo mientras lo mantienes.', 'Turbo: repeats by itself while held.'));
@@ -245,6 +392,7 @@ window.extras = (() => {
   function backup() {
     const p = page(T('Partidas', 'Saves'), T('Copia de mis partidas', 'Copy of my saves'), close);
     p.note(T('Un solo archivo con tus partidas, capturas y trucos. Lo que se reemplace va a la papelera.', 'One file with your saves, pictures and cheats. Anything replaced goes to the trash.'));
+    p.row('cloud', T('Copia automática', 'Automatic copy'), null, () => window.desk.autoCopy());
     p.row('box', T('Guardar una copia', 'Save a copy'), null, async () => { const r = await x.api.backupSave(); if (r) x.toast(r.ok ? T(`${r.count} archivos guardados`, `${r.count} files saved`) : T('No se pudo guardar', 'Could not save'), r.ok ? '' : 'error'); });
     p.row('load', T('Recuperar una copia', 'Restore a copy'), null, async () => { const r = await x.api.backupLoad(); if (r) x.toast(r.ok ? T(`${r.count} archivos recuperados`, `${r.count} files restored`) : T('Ese archivo no es una copia válida', 'That file is not a valid copy'), r.ok ? '' : 'error'); });
     p.row('back', T('Volver', 'Back'), null, goBack);
@@ -312,9 +460,11 @@ window.extras = (() => {
       root.addEventListener('click', (e) => { if (e.target === root) goBack(); });
       $('#extras-close').addEventListener('click', () => close());
     },
-    isOpen, close, onKey, onPad, T,
-    music, collections, game, controlsPage, gameControls, trash, backup, kidsPage, grownUp,
+    isOpen, close, onKey, onPad, T, page, ask, goBack,
+    wide: () => root.classList.add('wide'),
+    addNote(text) { const n = document.createElement('p'); n.className = 'view-note'; n.textContent = text; $('#extras-rows').append(n); },
+    music, collections, game, keysPage, controlsPage, gameControls, trash, backup, kidsPage, grownUp,
     kidsOn, kidsOver, kidsAllows, kidsMinute,
-    collection: (n) => all()[n] || [],
+    collection: (n) => all()[n] || [], collectionsAll: all, gameCollections, svg, keyText, padText, capture: captureFor,
   };
 })();

@@ -33,6 +33,7 @@ final class Ui {
 
     static String t(String es, String en) { return Locale.getDefault().getLanguage().equals("es") ? es : en; }
     static boolean isTv(Context c) {
+        if (BuildConfig.DEBUG && android.provider.Settings.Global.getInt(c.getContentResolver(), "pixelcouch_tv", 0) == 1) return true; // tests without a TV
         return ((UiModeManager) c.getSystemService(Context.UI_MODE_SERVICE)).getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
     }
     /**

@@ -9,8 +9,9 @@ import java.security.SecureRandom;
 import java.util.*;
 
 /**
- * Receives games over the home Wi-Fi, only while its screen is open. Needs the code shown on the TV,
- * answers only to the local network, and can only add game files.
+ * Receives games over the home Wi-Fi while its screen is open, with the code shown on the TV.
+ * After a PC was paired it also listens, quietly, while the library is in front, so both keep the same saves:
+ * that needs the key given to that PC. It answers only to the local network.
  */
 final class Receiver {
     final String code = String.format(Locale.ROOT, "%06d", new SecureRandom().nextInt(1000000));
@@ -19,7 +20,11 @@ final class Receiver {
     private final Runnable onGame;
     private volatile int wrong;
 
-    Receiver(Context c, Runnable onGame) { app = c.getApplicationContext(); this.onGame = onGame; }
+    private final boolean quiet;
+
+    Receiver(Context c, boolean quiet, Runnable onGame) { app = c.getApplicationContext(); this.quiet = quiet; this.onGame = onGame; }
+
+    static String key(Context c) { return Library.prefs(c).getString("syncKey", ""); }
 
     /** The address to type in a browser, or null when there is no local network. */
     String start() {
@@ -63,11 +68,29 @@ final class Receiver {
             }
             String[] r = first.split(" ");
             if (r.length < 2) return;
+            if (r[0].equals("GET") && quiet) { reply(out, "404 Not Found", "text/plain", "PixelCouch"); return; }
             if (r[0].equals("GET")) { reply(out, "200 OK", "text/html; charset=utf-8", page()); return; }
             // A custom header cannot be sent by another website without permission, so other pages cannot post here.
+            String mine = key(app), theirs = head.get("x-key");
+            if (r[0].equals("POST") && theirs != null) {
+                if (mine.isEmpty() || !java.security.MessageDigest.isEqual(mine.getBytes(StandardCharsets.US_ASCII), theirs.getBytes(StandardCharsets.US_ASCII))) { reply(out, "403 Forbidden", "text/plain", "key"); return; }
+                sync(head, in, out);
+                return;
+            }
             String given = head.get("x-code");
+            if (quiet) { reply(out, "403 Forbidden", "text/plain", "code"); return; }
             if (!r[0].equals("POST") || given == null) { reply(out, "400 Bad Request", "text/plain", "bad"); return; }
             if (wrong >= 10 || !given.equals(code)) { wrong++; reply(out, "403 Forbidden", "text/plain", "code"); return; }
+            if ("pair".equals(head.get("x-do"))) {
+                if (mine.isEmpty()) {
+                    byte[] k = new byte[16];
+                    new SecureRandom().nextBytes(k);
+                    mine = Backup.hex(k);
+                    Library.prefs(app).edit().putString("syncKey", mine).apply();
+                }
+                reply(out, "200 OK", "text/plain", mine);
+                return;
+            }
             long size = Long.parseLong(head.getOrDefault("content-length", "-1"));
             String name = URLDecoder.decode(head.getOrDefault("x-name", ""), "UTF-8");
             if ("backup".equals(head.get("x-do"))) {
@@ -88,6 +111,27 @@ final class Receiver {
             reply(out, ok ? "200 OK" : "415 No", "text/plain", ok ? "ok" : "no");
             if (ok) onGame.run();
         } catch (NumberFormatException e) { Log.w("PixelCouch", e); }
+    }
+    /** What a paired PC may ask: the list of saves, one of them, or to put one here. */
+    private void sync(Map<String, String> head, InputStream in, OutputStream out) throws IOException {
+        String name = head.getOrDefault("x-name", ""), what = head.getOrDefault("x-do", "");
+        if (what.equals("list")) { reply(out, "200 OK", "application/json", Backup.index(app)); return; }
+        File f = Backup.file(app, name);
+        if (f == null) { reply(out, "400 Bad Request", "text/plain", "name"); return; }
+        if (what.equals("get")) {
+            byte[] d = f.exists() ? Library.read(f) : null;
+            if (d == null) { reply(out, "404 Not Found", "text/plain", "none"); return; }
+            out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: " + d.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+            out.write(d);
+            out.flush();
+            return;
+        }
+        long size = Long.parseLong(head.getOrDefault("content-length", "-1")), time = Long.parseLong(head.getOrDefault("x-time", "0"));
+        if (!what.equals("put") || size <= 0 || size > 8 << 20) { reply(out, "400 Bad Request", "text/plain", "put"); return; }
+        byte[] d = Library.readAll(new Limited(in, size), 8 << 20);
+        boolean ok = d.length == size && Backup.put(app, name, d, time); // never a file cut on the way
+        reply(out, ok ? "200 OK" : "415 No", "text/plain", ok ? "ok" : "no");
+        if (ok && quiet) onGame.run();
     }
     private static final class Limited extends FilterInputStream {
         long left;

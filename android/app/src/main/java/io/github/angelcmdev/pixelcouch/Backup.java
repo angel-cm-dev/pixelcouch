@@ -9,7 +9,7 @@ import java.util.zip.*;
 /** Copies of saves: a trash for overwritten ones, and one zip with everything. */
 final class Backup {
     private Backup() {}
-    private static final Pattern SAFE = Pattern.compile("(saves/[a-f0-9]{16}\\.srm|states/[a-f0-9]{16}-(auto|[1-4])\\.state|shots/[a-f0-9]{16}-(auto|[1-4])\\.png|cheats/[a-f0-9]{16}\\.json)");
+    private static final Pattern SAFE = Pattern.compile("(saves/[a-f0-9]{16}\\.srm|states/[a-f0-9]{16}-(auto|[1-8])\\.state|shots/[a-f0-9]{16}-(auto|[1-8])\\.png|cheats/[a-f0-9]{16}\\.json)");
     private static final String[] KINDS = {"saves", "states", "shots", "cheats"};
     private static final int KEEP = 8;
 
@@ -37,6 +37,47 @@ final class Backup {
     }
     static long time(File f) { String n = f.getName(); try { return Long.parseLong(n.substring(n.lastIndexOf('-') + 1, n.lastIndexOf('.'))); } catch (RuntimeException e) { return 0; } }
     static String slot(File f) { return f.getName().split("-")[1]; }
+
+    // ---- Shared with a PC ----
+    static String hex(byte[] d) { StringBuilder b = new StringBuilder(); for (byte x : d) b.append(String.format(Locale.ROOT, "%02x", x)); return b.toString(); }
+    /** The file of a known name, or null. */
+    static File file(Context c, String name) {
+        if (!SAFE.matcher(name).matches()) return null;
+        String[] p = name.split("/");
+        return Library.data(c, p[0], p[1]);
+    }
+    private static final Map<String, String> hashes = new HashMap<>(); // path:size:time -> hash
+    private static String hash(File f) {
+        String k = f.getPath() + ":" + f.length() + ":" + f.lastModified(), h = hashes.get(k);
+        if (h != null) return h;
+        byte[] d = Library.read(f);
+        if (d == null) return null;
+        try { h = hex(java.security.MessageDigest.getInstance("SHA-1").digest(d)); } catch (java.security.NoSuchAlgorithmException e) { return null; }
+        hashes.put(k, h);
+        return h;
+    }
+    /** name -> time and hash of every save. */
+    static String index(Context c) {
+        org.json.JSONObject all = new org.json.JSONObject();
+        for (String k : KINDS) {
+            File[] list = new File(c.getFilesDir(), k).listFiles();
+            if (list != null) for (File f : list) {
+                String name = k + "/" + f.getName();
+                if (!SAFE.matcher(name).matches() || f.length() == 0) continue;
+                String h = hash(f);
+                if (h != null) try { all.put(name, new org.json.JSONObject().put("time", f.lastModified()).put("hash", h)); } catch (org.json.JSONException ignored) {}
+            }
+        }
+        return all.toString();
+    }
+    static boolean put(Context c, String name, byte[] d, long time) {
+        File f = file(c, name);
+        if (f == null) return false;
+        if (name.startsWith("states/")) trash(c, f.getName().substring(0, 16), f.getName().substring(17, f.getName().indexOf('.')));
+        if (!Library.write(f, d)) return false; // the replaced one stays beside it as .bak
+        if (time > 0) f.setLastModified(time);
+        return true;
+    }
 
     // ---- Everything in one zip ----
     static void zip(Context c, OutputStream out) throws IOException {

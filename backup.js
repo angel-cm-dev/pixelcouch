@@ -3,12 +3,12 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const SAFE = /^(saves\/[a-f0-9]{16}\.srm|states\/[a-f0-9]{16}-(auto|[1-4])\.state|shots\/[a-f0-9]{16}-(auto|[1-4])\.png|cheats\/[a-f0-9]{16}\.json)$/;
+const SAFE = /^(saves\/[a-f0-9]{16}\.srm|states\/[a-f0-9]{16}-(auto|[1-8])\.state|shots\/[a-f0-9]{16}-(auto|[1-8])\.png|cheats\/[a-f0-9]{16}\.json)$/;
 const KINDS = ['saves', 'states', 'shots', 'cheats'];
 const KEEP = 8;
 
 // ---- Trash ----
-const TRASH_NAME = /^([a-f0-9]{16})-([1-4])-(\d{10,16})$/;
+const TRASH_NAME = /^([a-f0-9]{16})-([1-8])-(\d{10,16})$/;
 function trashList(root, id) {
   let names = [];
   try { names = fs.readdirSync(path.join(root, 'trash')); } catch {}
@@ -23,7 +23,7 @@ function trashList(root, id) {
 /** Keeps what a save is about to replace. key = "id-slot". */
 function keepReplaced(root, key) {
   const state = path.join(root, 'states', `${key}.state`);
-  if (!/^[a-f0-9]{16}-[1-4]$/.test(key) || !fs.existsSync(state)) return;
+  if (!/^[a-f0-9]{16}-[1-8]$/.test(key) || !fs.existsSync(state)) return;
   const dir = path.join(root, 'trash');
   fs.mkdirSync(dir, { recursive: true });
   const name = `${key}-${Math.round(fs.statSync(state).mtimeMs)}`;
@@ -76,7 +76,8 @@ function makeZip(files) {
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...parts, ...central, end]);
 }
-function readZip(buf) {
+/** accept(name) chooses the files; without it, only saves with known names, never a path out of the folder. */
+function readZip(buf, accept = (n) => SAFE.test(n), maxFile = 4 << 20) {
   let end = buf.length - 22;
   while (end >= 0 && buf.readUInt32LE(end) !== 0x06054b50) end--;
   if (end < 0) throw new Error('not a zip');
@@ -93,10 +94,10 @@ function readZip(buf) {
     const name = buf.toString('utf8', at + 46, at + 46 + nameLen);
     const local = buf.readUInt32LE(at + 42);
     at += 46 + nameLen + buf.readUInt16LE(at + 30) + buf.readUInt16LE(at + 32);
-    if (!SAFE.test(name)) continue; // only files with known names, never a path out of the folder
+    if (!accept(name)) continue;
     const from = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
     const raw = buf.subarray(from, from + packed);
-    const data = method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: 4 << 20 }) : Buffer.from(raw);
+    const data = method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: maxFile }) : Buffer.from(raw);
     total += data.length;
     if (total > 400 * 1048576) throw new Error('backup too large');
     if (zlib.crc32(data) !== crc) throw new Error('damaged zip');
@@ -130,4 +131,4 @@ function restore(root, buf) {
   return files.length;
 }
 
-module.exports = { trashList, keepReplaced, trashRead, backup, restore, makeZip, readZip };
+module.exports = { SAFE, trashList, keepReplaced, trashRead, backup, restore, makeZip, readZip };

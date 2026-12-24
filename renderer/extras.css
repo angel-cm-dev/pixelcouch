@@ -87,3 +87,91 @@
 
 /* ===== Scroll bars in the color of the theme ===== */
 .modal-card, #extras-rows, .pause-card, .cheat-list { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent) 55%, transparent) transparent; }
+
+/* ===== Keyboard and controllers ===== */
+#extras.wide .modal-card { width: min(620px, 100%); }
+#extras .segmented { flex: none; }
+.ctl-grid { display: grid; grid-template-columns: minmax(84px, auto) 1fr 1fr; gap: 6px 10px; align-items: center; flex: none; }
+.ctl-grid > b { font-size: 12px; color: var(--muted); text-align: center; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.ctl-tag { justify-self: end; min-width: 34px; padding: 7px 10px; border-radius: 10px; text-align: center; font-weight: 700; font-size: 13px; background: var(--surface-2); }
+.tag-a { background: var(--c1); color: #fff; } .tag-b { background: var(--c2); color: #3a2a00; } .tag-x { background: var(--c4); color: #fff; } .tag-y { background: var(--c3); color: #fff; }
+.ctl-cell { min-height: 38px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); font-size: 14px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background-color .15s ease, transform .18s cubic-bezier(.2, .8, .2, 1); }
+.ctl-cell:hover { background: var(--surface-2); }
+.ctl-cell:focus-visible { background: var(--accent); color: var(--accent-ink); border-color: transparent; transform: scale(1.02); }
+.ctl-cell.wait { background: var(--accent-2); color: #1a0f00; animation: ctl-wait 1s ease-in-out infinite; }
+@keyframes ctl-wait { 50% { opacity: .6; } }
+
+/* ===== Panels never go past the window ===== */
+#extras .modal-card, #settings .modal-card, .pause-card { max-height: calc(100vh - 48px); }
+
+/* ===== Any window size ===== */
+.hero h2, .player-bar h2, .pause-card h2, .launching h2 { overflow-wrap: anywhere; }
+.btn { white-space: nowrap; }
+.speed { max-width: calc(100vw - 24px); white-space: nowrap; }
+.launching { padding: 16px; overflow: hidden; }
+.launching h2 { max-width: 92vw; }
+@media (max-width: 960px) {
+  .logo { width: 42px; height: 42px; border-radius: 14px; }
+  .topbar { padding: 14px 16px 6px; gap: 6px; }
+  .heading, .filters { padding-left: 16px; padding-right: 16px; }
+  .grid { padding: 14px 16px 20px; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .hero { margin: 10px 16px 4px; gap: 16px; }
+  .statusbar { padding: 8px 16px; overflow: hidden; }
+  .hints { flex-wrap: nowrap; }
+  .player-actions .icon-btn { padding: 8px; }
+}
+@media (max-height: 760px) {
+  .hero { min-height: 150px; }
+  .hero-shot { width: 220px; margin: 12px 0 12px 12px; }
+  .hero h2 { font-size: 24px; }
+  .hero-info { padding: 12px 18px 12px 0; }
+  .hero-meta { margin-bottom: 10px; }
+  .pause { padding: 12px; }
+  .pause-card { padding: 18px 22px 20px; }
+  .pause-card h2 { margin: 2px 0 12px; font-size: 21px; }
+  .pause-card, #extras .modal-card, #settings .modal-card { max-height: calc(100vh - 24px); }
+  .modal { padding: 12px; }
+  .pause-item { padding: 8px 12px; font-size: 14px; }
+  .keymap { padding: 12px 14px; }
+  .pad { gap: 4px; }
+  .profiles { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .profile i { height: 40px; }
+  .cheat-list { max-height: 26vh; }
+  .ex-row { min-height: 42px; }
+  .couch { width: 30vh; height: 30vh; margin-bottom: 8px; }
+}
+@media (max-height: 600px) {
+  /* Short windows: the pause menu in two columns, without the list of keys. */
+  #pause-main .keymap { display: none; }
+  #pause-main .pause-grid { grid-template-columns: 1fr; }
+  #pause-main .pause-menu { display: grid; grid-template-columns: 1fr 1fr; }
+  .statusbar { display: none; }
+}
+@media (max-width: 760px) { .profiles { grid-template-columns: 1fr 1fr; } .cheat-form { grid-template-columns: 1fr; } }
+
+/* ===== Card of a game, captures, achievements, online ===== */
+.about { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 10px; }
+.about img { width: 150px; border-radius: 12px; }
+.about dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 14px; }
+.about dt { color: var(--muted); }
+.about dd { margin: 0; font-weight: 600; }
+.media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.media-grid button { min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 0; border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.media-grid button:hover, .media-grid button:focus-visible { background: var(--surface-2); }
+.media-grid img, .media-grid video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: #000; }
+.media-grid small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.ex-row.goal { height: auto; }
+.ex-row.goal span { white-space: normal; }
+.ex-row.goal small { display: block; font-weight: 400; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.ex-row.goal.won svg { color: var(--accent-2); }
+.code-box { width: 100%; box-sizing: border-box; padding: 12px 14px; margin-bottom: 8px; border: 0; border-radius: 12px; background: var(--surface); color: var(--text); font: 13px Consolas, monospace; text-overflow: ellipsis; }
+.guest { position: fixed; inset: 0; z-index: 40; background: #000; }
+.guest video { width: 100%; height: 100%; object-fit: contain; }
+.guest button { position: absolute; top: 14px; left: 14px; opacity: .25; }
+.guest button:hover, .guest button:focus-visible { opacity: 1; }
+.drop { position: fixed; inset: 14px; z-index: 60; display: grid; place-items: center; border-radius: 22px; background: color-mix(in srgb, var(--bg) 82%, transparent); box-shadow: inset 0 0 0 3px var(--accent); pointer-events: none; font-size: 24px; font-weight: 800; }
+.rec { position: absolute; top: 70px; right: 20px; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 13px; pointer-events: none; }
+.rec i { width: 10px; height: 10px; border-radius: 50%; background: #ff4545; animation: rec 1.2s infinite; }
+@keyframes rec { 50% { opacity: .25; } }
+.guest[hidden], .drop[hidden], .rec[hidden] { display: none; }
+#random svg { width: 16px; height: 16px; }

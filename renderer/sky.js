@@ -95,11 +95,13 @@ void main() {
 }`;
   const SIDES = `${HEAD}
 uniform highp vec2 edge;
+uniform mediump float tall; // 1: the bands are above and below
 void main() {
-  if (uv.x > edge.x && uv.x < edge.y) { o = vec4(0.0); return; }
-  highp float d = (uv.x < 0.5 ? edge.x - uv.x : uv.x - edge.y) / max(edge.x, 0.001);
+  highp float at = mix(uv.x, uv.y, tall), across = mix(uv.y, uv.x, tall);
+  if (at > edge.x && at < edge.y) { o = vec4(0.0); return; }
+  highp float d = (at < 0.5 ? edge.x - at : at - edge.y) / max(edge.x, 0.001);
   mediump float k = 1.0 - clamp(d, 0.0, 1.0);
-  mediump vec3 c = base + tint * (0.05 + 0.36 * k * k * (1.0 - 0.45 * abs(uv.y * 2.0 - 1.0)));
+  mediump vec3 c = base + tint * (0.05 + 0.36 * k * k * (1.0 - 0.45 * abs(across * 2.0 - 1.0)));
   mediump vec4 q = particles(vec2(uv.x * outSize.x / outSize.y, uv.y) * 120.0, uv);
   o = vec4(mix(c, q.rgb, q.a * 0.8), 1.0);
 }`;
@@ -122,7 +124,7 @@ void main() {
     gl.linkProgram(prog);
     gl.useProgram(prog);
     const u = {};
-    for (const n of ['outSize', 'tint', 'base', 'low', 'light', 'edge', 'time', 'style', 'starColor']) u[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['outSize', 'tint', 'base', 'low', 'light', 'edge', 'tall', 'time', 'style', 'starColor']) u[n] = gl.getUniformLocation(prog, n);
     gl.bindVertexArray(gl.createVertexArray());
 
     let running = false;
@@ -130,6 +132,7 @@ void main() {
     let target = null;
     let now = null;
     let edge = [0, 1];
+    let tall = 0;
     const hex = (v) => {
       const s = v.trim().replace('#', '');
       const f = s.length === 3 ? [...s].map((c) => c + c).join('') : s;
@@ -153,6 +156,7 @@ void main() {
       gl.uniform3fv(u.starColor, css.getPropertyValue('--star').split(',').map((v) => parseFloat(v) / 255));
       gl.uniform1f(u.light, light ? 1 : 0);
       gl.uniform2fv(u.edge, edge);
+      gl.uniform1f(u.tall, tall);
       gl.uniform1f(u.time, still ? 20 : (t / 1000) % 3600);
       gl.uniform1i(u.style, STYLES[theme] ?? 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -171,7 +175,7 @@ void main() {
         if (on && still) { draw(0); running = false; } else if (on) requestAnimationFrame(loop);
       },
       tint(rgb) { target = rgb; if (still) draw(0); },
-      edges(a, b) { edge = [a, b]; },
+      edges(a, b, vertical) { edge = [a, b]; tall = vertical ? 1 : 0; },
       refresh() { if (still) draw(0); },
     };
   };

@@ -19,9 +19,15 @@ final class Pads {
     Pads(Context c) { this.c = c; }
 
     static boolean isPad(InputDevice d) {
-        if (d == null || d.isVirtual()) return false;
+        if (d == null || d.isVirtual() || UsbPad.owns(d)) return false;
         int s = d.getSources();
         return (s & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD || (s & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
+    }
+    /** TV remotes and receivers also say they are gamepads: a real one has sticks or arrows with axes, and buttons. */
+    static boolean real(InputDevice d) {
+        if (!isPad(d) || (d.getSources() & InputDevice.SOURCE_JOYSTICK) != InputDevice.SOURCE_JOYSTICK) return false;
+        boolean[] has = d.hasKeys(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_1);
+        return has[0] || has[1];
     }
     /** Keys that only a game controller sends, even when the device describes itself badly. */
     static boolean isPadKey(int k) { return KeyEvent.isGamepadButton(k); }
@@ -144,7 +150,7 @@ final class Pads {
     }
     /** The first controller used is player 1, the next one player 2. Remote, keyboard and touch are player 1. */
     private int port(int id, InputDevice d) {
-        if (!isPad(d)) return 0;
+        if (!isPad(d) && id < UsbPad.FIRST_ID) return 0;
         Integer p = ports.get(id);
         if (p == null) ports.put(id, p = ports.containsValue(0) ? 1 : 0);
         return p;
@@ -171,6 +177,7 @@ final class Pads {
         if ((m & 0x30) == 0x30) m &= ~0x30;
         return m;
     }
+    void release(int id) { keys.remove(id); axes.remove(id); ports.remove(id); }
     void clear() { keys.clear(); axes.clear(); touch = 0; }
     boolean removed(int id) { keys.remove(id); axes.remove(id); custom.remove(id); return ports.remove(id) != null; }
     static List<InputDevice> connected() {

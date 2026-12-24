@@ -15,7 +15,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 /** Plays one game: picture, controllers, touch buttons, saves and the pause menu. */
-public class PlayActivity extends Activity implements InputManager.InputDeviceListener {
+public class PlayActivity extends Activity implements InputManager.InputDeviceListener, UsbPad.Changed {
     private Library.Game game;
     private GameView view;
     private TouchPad touch;
@@ -65,11 +65,21 @@ public class PlayActivity extends Activity implements InputManager.InputDeviceLi
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         p.topMargin = Ui.px(this, 28);
         root.addView(hint, p);
+        trick = Ui.text(this, "", 14, 0xFFFFFFFF, Ui.BOLD);
+        trick.setBackground(Ui.round(0xCC000000, Ui.px(this, 17)));
+        trick.setCompoundDrawablePadding(Ui.px(this, 8));
+        trick.setGravity(Gravity.CENTER_VERTICAL);
+        trick.setPadding(Ui.px(this, 14), Ui.px(this, 8), Ui.px(this, 16), Ui.px(this, 8));
+        trick.setVisibility(View.GONE);
+        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.LEFT);
+        tp.topMargin = tp.leftMargin = Ui.px(this, 28);
+        root.addView(trick, tp);
         panel = new Panel(this);
         root.addView(panel);
         LoadingView fade = new LoadingView(this, game.title, Ui.t("Cargando juego…", "Loading game…"));
         root.addView(fade);
         setContentView(root);
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setPreferMinimalPostProcessing(true); // asks the TV for its game mode
         Engine.setAspect(Library.prefs(this).getInt("aspect", 0));
         Engine.setProfile(profile());
         applyFrame();
@@ -249,6 +259,9 @@ public class PlayActivity extends Activity implements InputManager.InputDeviceLi
     private void pauseMenu() {
         if (!ready || paused) return;
         paused = true;
+        Engine.setSpeed(1);
+        Engine.setRewind(false);
+        trick(0);
         openedAt = SystemClock.uptimeMillis();
         pads.clear();
         push();
@@ -272,6 +285,7 @@ public class PlayActivity extends Activity implements InputManager.InputDeviceLi
         if (!tv) { v = panel.icon(R.drawable.i_hand).row(Ui.t("Botones en pantalla", "Screen buttons"), null, () -> touchPage(null)); if ("touch".equals(focus)) f = v; }
         panel.icon(R.drawable.i_restart).row(Ui.t("Reiniciar juego", "Restart game"), null, () -> { Engine.reset(); resumeGame(); });
         panel.icon(R.drawable.i_exit).row(Ui.t("Salir a la biblioteca", "Back to library"), null, this::leave);
+        panel.icon(R.drawable.i_power).row(Ui.t("Cerrar PixelCouch", "Close PixelCouch"), null, this::finishAffinity); // saves on the way out
         panel.show(f);
     }
     private void leave() {
@@ -280,7 +294,7 @@ public class PlayActivity extends Activity implements InputManager.InputDeviceLi
     }
     private void slots(boolean save) {
         panel.page(save ? Ui.t("Guardar", "Save") : Ui.t("Cargar", "Load"), save ? Ui.t("Elige dónde guardar", "Choose where to save") : Ui.t("Elige qué cargar", "Choose what to load"), () -> mainPage(save ? "save" : "load"));
-        for (String s : new String[]{"auto", "1", "2", "3", "4"}) {
+        for (String s : new String[]{"auto", "1", "2", "3", "4", "5", "6", "7", "8"}) {
             if (save && s.equals("auto")) continue;
             File f = Library.data(this, "states", game.id + "-" + s + ".state");
             if (!save && !f.exists()) continue;
@@ -397,8 +411,10 @@ public class PlayActivity extends Activity implements InputManager.InputDeviceLi
         teaching = null;
         panel.page(Ui.t("Mandos", "Controllers"), Ui.t("Mandos conectados", "Connected controllers"), () -> mainPage("pads"));
         List<InputDevice> list = Pads.connected();
-        panel.note(list.isEmpty() ? Ui.t("No hay mandos. Conecta uno por USB o Bluetooth.", "No controllers. Connect one by USB or Bluetooth.")
+        List<String> direct = UsbPad.names();
+        panel.note(list.isEmpty() && direct.isEmpty() ? Ui.t("No hay mandos. Conecta uno por USB o Bluetooth.", "No controllers. Connect one by USB or Bluetooth.")
             : Ui.t("¿Algún botón no responde bien? Elige tu mando y enséñale los botones.", "A button is wrong? Pick your controller and teach it."));
+        for (String n : direct) panel.icon(R.drawable.i_pad).row(n, Ui.t("Listo", "Ready"), () -> controlsPage(0));
         for (InputDevice d : list) panel.row(d.getName(), Ui.t("Configurar", "Set up"), () -> startTeaching(d));
         if (!list.isEmpty()) panel.row(Ui.t("Volver a los valores normales", "Back to defaults"), null, () -> { for (InputDevice d : list) pads.forget(d); Ui.toast(this, Ui.t("Listo", "Done")); });
         panel.row(Ui.t("Abrir Bluetooth", "Open Bluetooth"), null, () -> { try { startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); } catch (Exception e) { Ui.toast(this, Ui.t("Ábrelo desde los ajustes", "Open it from settings")); } });
@@ -430,8 +446,9 @@ public class PlayActivity extends Activity implements InputManager.InputDeviceLi
         int ch = all ^ before;
         before = all;
         if (paused || !ready) return;
-        if ((ch & Pads.FAST) != 0) { Engine.setSpeed((all & Pads.FAST) != 0 ? 4 : 1); if ((all & Pads.FAST) != 0) showHint("⏩"); }
-        if ((ch & Pads.REWIND) != 0) { Engine.setRewind((all & Pads.REWIND) != 0); if ((all & Pads.REWIND) != 0) showHint("⏪"); }
+        if ((ch & Pads.FAST) != 0) Engine.setSpeed((all & Pads.FAST) != 0 ? 3 : 1);
+        if ((ch & Pads.REWIND) != 0) Engine.setRewind((all & Pads.REWIND) != 0);
+        if ((ch & (Pads.FAST | Pads.REWIND)) != 0) trick((all & Pads.REWIND) != 0 ? R.drawable.i_rewind : (all & Pads.FAST) != 0 ? R.drawable.i_fast : 0);
         int combo = Engine.SELECT | Engine.START;
         if (((all & Pads.PAUSE) != 0 && (ch & Pads.PAUSE) != 0) || ((a & combo) == combo || (b & combo) == combo) && (ch & combo) != 0) pauseMenu();
     }
@@ -449,7 +466,7 @@ public class PlayActivity extends Activity implements InputManager.InputDeviceLi
             return true;
         }
         if (!paused && ready) {
-            if (Pads.isPad(e.getDevice()) || Pads.isPadKey(k)) hideTouch();
+            if (Pads.isPad(e.getDevice()) || Pads.isPadKey(k) || e.getDeviceId() >= UsbPad.FIRST_ID) hideTouch();
             if (pads.key(e) >= 0) { if (e.getRepeatCount() == 0) push(); return true; }
             return super.dispatchKeyEvent(e);
         }
@@ -477,7 +494,17 @@ public class PlayActivity extends Activity implements InputManager.InputDeviceLi
     }
     @Override public void onInputDeviceRemoved(int id) { if (pads.removed(id)) { push(); pauseMenu(); Ui.toast(this, Ui.t("Mando desconectado", "Controller disconnected")); } }
     @Override public void onInputDeviceChanged(int id) {}
+    @Override public void padsChanged() {}
+    void usbRemoved(int id) { pads.release(id); push(); pauseMenu(); Ui.toast(this, Ui.t("Mando desconectado", "Controller disconnected")); }
 
+    /** Small sign in the corner while it is held. It only changes when the button does, so it costs nothing. */
+    private void trick(int icon) {
+        if (icon == 0) { trick.setVisibility(View.GONE); return; }
+        trick.setCompoundDrawables(Ui.icon(this, icon, 20), null, null, null);
+        trick.setText(icon == R.drawable.i_fast ? Ui.t("Avanzando", "Forward") : Ui.t("Retrocediendo", "Rewinding"));
+        trick.setVisibility(View.VISIBLE);
+    }
+    private TextView trick;
     private void showHint(String s) {
         hint.setText(s);
         hint.animate().cancel();
@@ -491,10 +518,12 @@ public class PlayActivity extends Activity implements InputManager.InputDeviceLi
     @Override protected void onResume() {
         super.onResume();
         shown = true;
+        if (game != null) UsbPad.attach(this);
         if (view != null) view.onResume();
         Music.here(this, Music.inGame(this));
     }
     @Override protected void onPause() {
+        UsbPad.detach(this);
         shown = false;
         if (ready) {
             if (!paused) pauseMenu();

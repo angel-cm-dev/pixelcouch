@@ -21,12 +21,17 @@
 
   const state = {
     config: null, games: [], view: 'all', query: '',
-    kind: 'all', region: '', folder: '',
+    kind: 'all', region: '', folder: '', genre: '', year: '', players: '', status: '',
+    hidden: [], picked: new Set(), // taken out of the library, and chosen with Ctrl
     visible: [], selected: -1,
+    stats: {}, facts: null, // play time, and year and genre of each game
   };
 
+  const FILTERS = ['region', 'folder', 'genre', 'year', 'players', 'status'];
   const VIEWS = ['all', 'fav', 'recent'];
+  const SORTS = ['name', 'recent', 'time', 'year'];
   const t = (k, v) => window.i18n.t(k, v);
+  const T = window.extras.T;
   const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
   const STAR_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
 
@@ -71,7 +76,7 @@
 
   // ROMs y portadas se sirven por el protocolo interno app://rom/ (solo dentro de la carpeta elegida).
   const romUrl = (p) => 'app://rom/' + encodeURIComponent(p);
-  const coverSrc = (g) => (window.launcher ? romUrl(g.cover) : g.cover);
+  const coverSrc = (g) => g.ownCover || (!g.cover ? '' : window.launcher ? romUrl(g.cover) : g.cover);
 
   function blobUrl(bytes) {
     if (!bytes || !bytes.length) return '';
@@ -93,31 +98,57 @@
   // ---------- Data ----------
   async function loadGames({ quiet = false } = {}) {
     const res = await api.scanRoms();
+    const at = state.visible[state.selected]?.path;
     state.games = res.games || [];
+    state.hidden = res.hidden || [];
     cards.clear();
+    state.facts = null;
+    if (state.config.sort === 'year' || state.config.moreFilters) loadFacts();
     if (res.config) state.config = res.config; // the scan may have updated favorites and recents
     if (!quiet) toast(state.games.length ? t('toast.found', { n: state.games.length }) : t('toast.noneFound'));
     fillFilterOptions();
     render();
+    const back = state.visible.findIndex((g) => g.path === at);
+    if (back > 0) { state.selected = back; highlight(false); }
     renderHero();
     updateCoversBanner();
+    api.taskbar();
   }
 
+  let zoomed = 1;
+  /** The name of who plays, once there is more than one person. */
+  function showWho() {
+    $('#who-name').textContent = state.config.profiles?.length ? window.desk.who() : T('Perfiles', 'Profiles');
+  }
   function applyConfig(config) {
     state.config = config;
     const html = document.documentElement;
     html.dataset.theme = config.theme || 'galaxia';
     html.dataset.ui = config.uiMode || 'pc';
     html.dataset.kids = config.kids?.on ? 'on' : 'off';
+    html.dataset.layout = config.layout === 'list' ? 'list' : 'grid';
+    html.dataset.contrast = config.contrast ? 'on' : 'off';
+    const size = Math.min(320, Math.max(130, Number(config.cardSize) || 176));
+    html.style.setProperty('--card', `${size}px`);
+    $('#card-size').value = size;
+    $('#layout').setAttribute('aria-pressed', String(config.layout === 'list'));
+    const zoom = { big: 1.2, huge: 1.4 }[config.textSize] || 1;
+    if (zoom !== zoomed) { zoomed = zoom; api.zoom(zoom); }
+    $$('.seg-text').forEach((s) => s.setAttribute('aria-checked', String(s.dataset.size === (config.textSize || 'normal'))));
+    $('#set-contrast').checked = !!config.contrast;
+    $('#more-filters').hidden = !config.moreFilters;
+    $('#filters-more').setAttribute('aria-expanded', String(!!config.moreFilters));
     sky?.refresh();
     tintSky();
     sfx.setEnabled(config.sounds !== false);
     const oldLang = window.i18n.lang;
     window.i18n.set(config.lang || 'auto');
     if (window.i18n.lang !== oldLang) cards.clear();
+    showWho();
     $$('.seg-lang').forEach((s) => s.setAttribute('aria-checked', String(s.dataset.lang === (config.lang || 'auto'))));
     const folder = config.romFolder || '';
-    els.folderName.textContent = folder ? folder.split(/[\\/]/).filter(Boolean).pop() : t('top.folderName');
+    const more = config.folders?.length ? ` +${config.folders.length}` : '';
+    els.folderName.textContent = folder ? folder.split(/[\\/]/).filter(Boolean).pop() + more : t('top.folderName');
     els.folderName.parentElement.title = folder || t('top.folder');
     $('#set-folder').textContent = folder || t('settings.notSet');
     $('#set-emu').textContent = config.emulatorPath || t('settings.notFound');
@@ -125,6 +156,8 @@
     $('#set-hidemenu').checked = !!config.hideMenu;
     $('#set-sounds').checked = config.sounds !== false;
     $('#set-frame').checked = config.frame !== false;
+    $('#sort').replaceChildren(...SORTS.map((k) => new Option(t(`sort.${k}`), k)));
+    $('#sort').value = SORTS.includes(config.sort) ? config.sort : 'name';
     const mode = config.playMode || 'integrado';
     $$('.seg-play').forEach((s) => s.setAttribute('aria-checked', String(s.dataset.mode === mode)));
     $$('.seg-ui, .mode-btn').forEach((s) => s.setAttribute('aria-checked', String(s.dataset.ui === (config.uiMode || 'pc'))));
@@ -139,8 +172,8 @@
   function fillFilterOptions() {
     const regions = [...new Set(state.games.map((g) => g.region).filter(Boolean))].sort();
     const folders = [...new Set(state.games.map((g) => g.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b, window.i18n.locale()));
-    const fill = (sel, values, current) => {
-      sel.replaceChildren(new Option(t('filters.any'), ''), ...values.map((v) => new Option(v, v)));
+    const fill = (sel, values, current, label) => {
+      sel.replaceChildren(new Option(label ? T('Todos', 'Any') : t('filters.any'), ''), ...values.map((v) => new Option(label ? label(v) : v, v)));
       sel.value = values.includes(current) ? current : '';
     };
     fill(els.regionSel, regions, state.region);
@@ -148,13 +181,22 @@
     state.region = els.regionSel.value;
     state.folder = els.folderSel.value;
     $('#folder-filter-wrap').hidden = folders.length === 0;
+    const facts = state.games.map((g) => state.facts?.[g.id]).filter(Boolean);
+    const of = (key) => [...new Set(facts.map((f) => String(f[key] || '')).filter(Boolean))].sort();
+    if (state.facts) {
+      fill($('#filter-genre'), of('genre'), state.genre, window.more.genre);
+      fill($('#filter-year'), of('year'), state.year, (v) => v);
+      for (const k of ['genre', 'year']) state[k] = $(`#filter-${k}`).value;
+    }
+    fill($('#filter-players'), ['1', '2'], state.players, (v) => (v === '1' ? T('Para uno', 'For one') : T('Dos o más', 'Two or more')));
+    fill($('#filter-status'), ['todo', 'now', 'done', 'none'], state.status, (v) => window.desk.statusName(v));
   }
 
-  const filtersActive = () => state.kind !== 'all' || state.region || state.folder;
+  const filtersActive = () => state.kind !== 'all' || FILTERS.some((k) => state[k]);
 
   function clearFilters() {
-    state.kind = 'all'; state.region = ''; state.folder = '';
-    els.regionSel.value = ''; els.folderSel.value = '';
+    state.kind = 'all';
+    for (const k of FILTERS) { state[k] = ''; $(`#filter-${k}`).value = ''; }
     $$('.chip').forEach((c) => c.setAttribute('aria-checked', String(c.dataset.kind === 'all')));
     render();
   }
@@ -163,15 +205,27 @@
   function currentList() {
     const favs = new Set(state.config.favorites);
     let list = state.games;
-    if (state.view === 'all' && favs.size) list = [...list.filter((g) => favs.has(g.id)), ...list.filter((g) => !favs.has(g.id))]; // favorites come first
+    const sort = state.config.sort || 'name';
+    if (sort === 'name' && state.view === 'all' && favs.size) list = [...list.filter((g) => favs.has(g.id)), ...list.filter((g) => !favs.has(g.id))]; // favorites come first
     if (state.view.startsWith('col:')) { const ids = new Set(window.extras.collection(state.view.slice(4))); list = list.filter((g) => ids.has(g.id)); }
     if (state.view === 'fav') list = list.filter((g) => favs.has(g.id));
     if (state.view === 'recent') list = state.config.recents.map(gameById).filter(Boolean);
+    else if (sort !== 'name') {
+      const value = { recent: (g) => state.stats[g.id]?.last || 0, time: (g) => state.stats[g.id]?.time || 0, year: (g) => -(Number(state.facts?.[g.id]?.year) || 9999) }[sort];
+      if (value) list = [...list].sort((a, b) => value(b) - value(a));
+    }
     list = list.filter(window.extras.kidsAllows);
     if (state.kind === 'hack') list = list.filter((g) => g.hack);
     if (state.kind === 'orig') list = list.filter((g) => !g.hack);
     if (state.region) list = list.filter((g) => g.region === state.region);
     if (state.folder) list = list.filter((g) => g.folder === state.folder || g.folder.startsWith(state.folder + '\\') || g.folder.startsWith(state.folder + '/'));
+    if (state.facts) {
+      const f = (g) => state.facts[g.id] || {};
+      if (state.genre) list = list.filter((g) => f(g).genre === state.genre);
+      if (state.year) list = list.filter((g) => String(f(g).year || '') === state.year);
+      if (state.players) list = list.filter((g) => f(g).players && (Number(f(g).players) > 1) === (state.players === '2'));
+    }
+    if (state.status) list = list.filter((g) => (state.config.marks[g.id]?.status || 'none') === state.status);
     if (state.query) {
       const terms = normalize(state.query).split(/\s+/).filter(Boolean);
       list = list.filter((g) => {
@@ -180,6 +234,29 @@
       });
     }
     return list;
+  }
+
+  async function loadFacts() {
+    const facts = await api.infoAll(state.games.map((g) => ({ id: g.id, title: g.realTitle || g.title })));
+    if (!facts) { toast(t('covers.network'), 'error'); return; }
+    state.facts = facts;
+    fillFilterOptions();
+    render();
+  }
+  async function setSort(sort) {
+    applyConfig(await api.setConfig({ sort }));
+    state.selected = 0;
+    render();
+    if (sort === 'year' && !state.facts) loadFacts();
+  }
+  /** Any game of what is shown now, better one that was never played. */
+  function surprise() {
+    if (!state.visible.length) return;
+    const fresh = state.visible.filter((g) => !state.stats[g.id]);
+    const from = fresh.length ? fresh : state.visible;
+    const g = from[Math.floor(Math.random() * from.length)];
+    select(state.visible.indexOf(g));
+    window.extras.game(g);
   }
 
   function updateCounts() {
@@ -202,6 +279,7 @@
       ? t(list.length === 1 ? 'count.result' : 'count.results', { n: list.length, q: state.query })
       : (list.length === 1 ? t('count.game') : t('count.games', { n: list.length }));
 
+    showPicked();
     const favs = new Set(state.config.favorites);
     const frag = document.createDocumentFragment();
     list.forEach((g, i) => frag.appendChild(getCard(g, i, favs.has(g.id))));
@@ -223,6 +301,17 @@
     card.dataset.index = i;
     card.style.setProperty('--i', Math.min(i, 30));
     card.querySelector('.fav').classList.toggle('on', isFav);
+    card.classList.toggle('picked', state.picked.has(g.id));
+    const m = window.desk.mark(g.id);
+    const tag = card.querySelector('.tag.state');
+    tag.hidden = !m.status;
+    tag.className = `tag state ${m.status}`;
+    tag.textContent = m.status ? window.desk.statusName(m.status) : '';
+    const s = state.stats[g.id];
+    const facts = card.querySelectorAll('.facts span');
+    facts[0].textContent = m.stars ? '★'.repeat(m.stars) : '';
+    facts[1].textContent = s?.time ? window.more.playTime(s.time) : '';
+    facts[2].textContent = s?.last ? timeAgo(s.last) : '';
     return card;
   }
 
@@ -242,7 +331,7 @@
     ini.className = 'initials';
     ini.textContent = initials(g.title);
     cover.appendChild(ini);
-    if (g.cover) {
+    if (coverSrc(g)) {
       const img = document.createElement('img');
       img.loading = 'lazy';
       img.alt = '';
@@ -281,17 +370,52 @@
       tag.textContent = text;
       tags.appendChild(tag);
     }
+    const status = document.createElement('span');
+    status.className = 'tag state';
+    tags.prepend(status);
+    const facts = document.createElement('div'); // only seen in the list
+    facts.className = 'facts';
+    facts.append(...[0, 1, 2].map(() => document.createElement('span')));
     meta.append(title, tags);
-    card.append(cover, meta);
-    card.addEventListener('click', () => {
+    card.append(cover, meta, facts);
+    card.addEventListener('click', (e) => {
       const at = Number(card.dataset.index);
+      if (!window.extras.kidsOn() && (e.ctrlKey || e.shiftKey || state.picked.size)) { pick(g, at, e.shiftKey); return; }
       if (state.selected !== at) sfx.play('move');
       select(at);
     });
-    card.addEventListener('dblclick', () => launch(g));
-    card.addEventListener('contextmenu', (e) => { e.preventDefault(); select(Number(card.dataset.index)); window.extras.game(g); });
+    card.addEventListener('dblclick', () => { if (performance.now() - lastPick > 600) launch(g); });
+    card.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      select(Number(card.dataset.index));
+      if (window.extras.kidsOn() || state.config.uiMode === 'mando') window.extras.game(g); else window.desk.menu(g, e.clientX, e.clientY);
+    });
     return card;
   }
+
+  // ---------- Several games at once ----------
+  let lastPick = -9999;
+  let pickedAt = 0;
+  function pick(g, at = state.visible.indexOf(g), range = false) {
+    lastPick = performance.now();
+    if (range) for (let i = Math.min(pickedAt, at); i <= Math.max(pickedAt, at); i++) state.picked.add(state.visible[i].id);
+    else if (!state.picked.delete(g.id)) state.picked.add(g.id);
+    pickedAt = at;
+    sfx.play('move');
+    select(at);
+    markPicked();
+  }
+  function markPicked() {
+    state.visible.forEach((g, i) => els.grid.children[i]?.classList.toggle('picked', state.picked.has(g.id)));
+    showPicked();
+  }
+  function showPicked() {
+    for (const id of state.picked) if (!gameById(id)) state.picked.delete(id);
+    $('#picked').hidden = !state.picked.size;
+    $('#picked-count').textContent = T(state.picked.size === 1 ? '1 elegido' : `${state.picked.size} elegidos`, `${state.picked.size} selected`);
+  }
+  function pickNone() { state.picked.clear(); render(); }
+  const pickedGames = () => state.games.filter((g) => state.picked.has(g.id));
 
   function renderEmpty() {
     els.emptyAction.hidden = true;
@@ -371,6 +495,7 @@
   }
 
   function setView(view) {
+    state.picked.clear();
     state.view = view;
     state.selected = 0;
     $$('.nav-item[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
@@ -396,7 +521,7 @@
     if (heroUrl) URL.revokeObjectURL(heroUrl);
     heroUrl = blobUrl(await api.readData('shots', `${g.id}-auto`));
     const img = $('#hero-img');
-    const src = heroUrl || (g.cover ? coverSrc(g) : '');
+    const src = heroUrl || coverSrc(g);
     const hue = hashHue(g.title);
     els.hero.style.setProperty('--g1', `hsl(${hue} 70% 45%)`);
     els.hero.style.setProperty('--g2', `hsl(${(hue + 60) % 360} 70% 30%)`);
@@ -418,7 +543,7 @@
 
   // ---------- Box art ----------
   function updateCoversBanner() {
-    const missing = state.games.filter((g) => !g.cover).length;
+    const missing = state.games.filter((g) => !coverSrc(g)).length;
     const dismissed = store.get('coversDismissed') === String(state.games.length);
     els.coversBanner.hidden = !window.launcher || missing < Math.max(3, state.games.length * 0.25) || dismissed || coversBusy;
     if (!coversBusy) $('#covers-text').textContent = t('covers.ask', { n: missing });
@@ -605,6 +730,14 @@
     let slotUrls = [];
     let speedMode = '';
     let kidsTimer = null;
+    let clip = null; // { recorder, media, timer, since }
+    let goalInfo = null; // { list, error } of this game
+    let counter = null; // play time
+    let unsaved = 0;
+    let frozen = false; // stopped on one frame, without the menu
+    let small = false; // small window on top of the others
+    let before = null; // what the last save or load replaced: { type, state, slot, shot }
+    let sinceMoment = 0; // seconds played since the last picture of the timeline
     let sramReady = false; // ignore in-game saves until the real save has been loaded
 
     const emu = () => frame?.contentWindow?.EJS_emulator || null;
@@ -624,6 +757,9 @@
       game = g;
       opts = o;
       started = false;
+      frozen = false;
+      before = null;
+      sinceMoment = 0;
       sramReady = false;
       lastShot = null;
       $('#player-title').textContent = g.title;
@@ -660,9 +796,11 @@
       }
       applyProfile();
       applyControls();
+      applySet();
       await loadCheats();
       if (!frame) return;
-      placeSides();
+      if (state.config.marks[game.id]?.status === 'todo') window.desk.setMark(game.id, { status: 'now' });
+      api.taskbar();
       clearInterval(kidsTimer);
       kidsTimer = setInterval(async () => {
         if (isPaused() || !isOpen()) return;
@@ -674,6 +812,122 @@
       updateCounts();
       focusGame();
       wake();
+      startCounting();
+      loadGoals();
+    }
+
+    // ---- Play time ----
+    async function count(seconds, first) { if (game) state.stats = (await api.addTime(game.id, seconds, first)) || state.stats; }
+    function startCounting() {
+      clearInterval(counter);
+      unsaved = 0;
+      count(0, true);
+      let ticks = 0;
+      counter = setInterval(() => {
+        if (!isPaused() && !frozen) { unsaved++; sinceMoment++; }
+        const every = state.config.timeline ?? 5;
+        if (every && sinceMoment >= every * 60 && !isPaused() && !frozen && !speedMode) { sinceMoment = 0; keepMoment(); }
+        if (unsaved >= 30) { count(unsaved); unsaved = 0; }
+        if (++ticks % 120 === 0 && goalInfo?.list?.length) api.retroPing();
+      }, 1000);
+    }
+
+    // ---- Timeline ----
+    async function keepMoment() {
+      const g = gm();
+      if (!g || !started) return false;
+      try { return await api.addMoment(game.id, g.getState(), await grabShot()); } catch (err) { console.warn('Timeline failed', err); return false; }
+    }
+
+    // ---- Achievements ----
+    async function loadGoals() {
+      const g = game;
+      goalInfo = null;
+      try { frame?.contentWindow?.pixelGoals?.start([]); } catch {}
+      if (!g || !started || window.extras.kidsOn()) return;
+      const r = await api.retroGame(g.path);
+      if (game !== g || !r) return;
+      goalInfo = r;
+      const left = r.list.filter((a) => !a.won);
+      if (left.length && cheatList.some((c) => c.on)) { toast(T('Con trucos encendidos no se ganan logros', 'No achievements while cheats are on')); return; }
+      frame?.contentWindow?.pixelGoals?.start(left);
+      if (r.list.length) toast(T(`🏆 ${r.list.length - left.length} de ${r.list.length} logros`, `🏆 ${r.list.length - left.length} of ${r.list.length} achievements`));
+    }
+    async function wonGoal(id) {
+      const a = goalInfo?.list.find((g) => g.id === id);
+      if (!a || a.won || cheatList.some((c) => c.on)) return;
+      a.won = true;
+      sfx.play('save');
+      toast(`🏆 ${a.title} — ${a.text}`);
+      if (!(await api.retroAward(id))) toast(T('Se enviará cuando haya internet', 'It will be sent when there is internet'), 'error');
+    }
+
+    // ---- Pictures and clips ----
+    /** The original picture is tiny, so it is enlarged with sharp pixels and the shape of a TV. */
+    async function enlarge(png) {
+      const img = await createImageBitmap(new Blob([png], { type: 'image/png' }));
+      if (img.width > 640) return png;
+      const k = Math.max(1, Math.round(896 / img.height));
+      const big = new OffscreenCanvas(img.width * k, img.height * k);
+      const pen = big.getContext('2d');
+      pen.imageSmoothingEnabled = false;
+      pen.drawImage(img, 0, 0, big.width, big.height);
+      let aspect = 4 / 3;
+      try { aspect = gm().getVideoDimensions('aspect') || aspect; } catch {}
+      const out = new OffscreenCanvas(Math.round(big.height * aspect), big.height);
+      out.getContext('2d').drawImage(big, 0, 0, out.width, out.height);
+      return new Uint8Array(await (await out.convertToBlob({ type: 'image/png' })).arrayBuffer());
+    }
+    async function takeShot() {
+      if (!started) return;
+      const png = isPaused() ? lastShot : await grabShot();
+      const name = png && game ? await api.saveShot(game.title, await enlarge(png)) : null;
+      sfx.play(name ? 'save' : 'error');
+      toast(name ? T('📷 Foto guardada en Imágenes › PixelCouch', '📷 Picture saved in Pictures › PixelCouch') : T('No se pudo tomar la foto', 'The picture could not be taken'), name ? '' : 'error');
+    }
+    const TYPES = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    async function startClip() {
+      if (!started || clip) return;
+      const me = { recorder: null, media: null, timer: null, since: Date.now(), last: Promise.resolve() };
+      clip = me;
+      try {
+        me.media = await frame.contentWindow.pixelLive.stream(720);
+        const mimeType = TYPES.find((m) => MediaRecorder.isTypeSupported(m));
+        me.recorder = new MediaRecorder(me.media, { mimeType, videoBitsPerSecond: 8e6, audioBitsPerSecond: 160e3 });
+        await api.clipStart(game.title, mimeType.includes('mp4') ? 'mp4' : 'webm');
+        me.recorder.ondataavailable = (e) => { if (e.data.size) me.last = me.last.then(async () => api.clipPart(new Uint8Array(await e.data.arrayBuffer()))).catch(() => {}); };
+        me.recorder.onerror = () => endClip();
+        me.recorder.start(1000);
+      } catch (err) {
+        console.warn('Clip failed', err);
+        me.media?.getTracks().forEach((k) => k.stop());
+        clip = null;
+        api.clipEnd(false);
+        toast(T('No se pudo grabar el video', 'The clip could not be recorded'), 'error');
+        return;
+      }
+      sfx.play('select');
+      $('#rec').hidden = false;
+      const show = () => {
+        const s = Math.floor((Date.now() - me.since) / 1000);
+        $('#rec-time').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        if (s >= 300) endClip(); // five minutes at most
+      };
+      show();
+      me.timer = setInterval(show, 500);
+    }
+    async function endClip() {
+      const me = clip;
+      if (!me?.recorder) return;
+      clip = null;
+      clearInterval(me.timer);
+      $('#rec').hidden = true;
+      if (me.recorder.state !== 'inactive') await new Promise((done) => { me.recorder.onstop = done; me.recorder.stop(); setTimeout(done, 3000); });
+      await me.last;
+      me.media.getTracks().forEach((k) => k.stop());
+      const name = await api.clipEnd(true);
+      sfx.play(name ? 'save' : 'error');
+      toast(name ? T('🎬 Video guardado en Videos › PixelCouch', '🎬 Clip saved in Videos › PixelCouch') : T('No se pudo guardar el video', 'The clip could not be saved'), name ? '' : 'error');
     }
 
     function focusGame() {
@@ -698,25 +952,111 @@
     }
 
     // ---- Animated sides ----
+    /** A new size empties the picture. While stopped, a frame draws it again once the engine has changed its size. */
+    function redraw() {
+      const f = frame;
+      for (const ms of [80, 300, 700]) setTimeout(() => { if (f === frame && (isPaused() || frozen)) f.contentWindow.pixelPlay.step(); }, ms);
+    }
+    const PAD = { tv: 0.065, arcade: 0.05 };
     function placeSides() {
+      if (!frame) return;
       const el = $('#sides');
+      const bezel = $('#bezel');
+      const set = window.desk.settings(game.id);
+      const kind = small ? 'none' : set.frame;
       let aspect = 4 / 3;
       try { aspect = gm().getVideoDimensions('aspect') || aspect; } catch {}
-      const w = stage.clientWidth;
-      const h = stage.clientHeight;
-      const pic = h * aspect;
-      const show = !!started && !!sides && state.config.frame !== false && w - pic > 16;
+      const fullW = stage.clientWidth;
+      const fullH = stage.clientHeight;
+      const edge = started ? Math.round(Math.min(fullW, fullH) * (PAD[kind] || 0)) : 0;
+      if (started && (isPaused() || frozen) && frame.style.width && (frame.style.width !== `${fullW - edge * 2}px` || frame.style.height !== `${fullH - edge * 2}px`)) redraw();
+      Object.assign(frame.style, { left: `${edge}px`, top: `${edge}px`, width: `${fullW - edge * 2}px`, height: `${fullH - edge * 2}px` });
+      const look = [['brightness', set.bright], ['contrast', set.contrast], ['saturate', set.color]].filter(([, v]) => v !== 100).map(([k, v]) => `${k}(${v}%)`).join(' ');
+      frame.style.filter = look;
+      const w = fullW - edge * 2;
+      const h = fullH - edge * 2;
+      const tall = w / h < aspect; // the window is taller than the picture: bands above and below
+      const long = tall ? h : w;
+      const pic = tall ? w / aspect : h * aspect;
+      const drawn = started && (PAD[kind] || (kind === 'art' && long - pic > 16));
+      bezel.hidden = !drawn;
+      if (drawn) {
+        const pw = tall ? w : pic;
+        const ph = tall ? pic : h;
+        const x0 = (fullW - pw) / 2;
+        const y0 = (fullH - ph) / 2;
+        const r = kind === 'tv' ? Math.round(ph * 0.03) : 0;
+        bezel.dataset.kind = kind;
+        // A hole for the picture, with round corners on the wooden TV.
+        bezel.style.clipPath = `path(evenodd, "M0 0H${fullW}V${fullH}H0Z M${x0 + r} ${y0}h${pw - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${ph - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - pw}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - ph}a${r} ${r} 0 0 1 ${r} ${-r}Z")`;
+        Object.assign(bezel.firstElementChild.style, { left: `${x0}px`, top: `${y0}px`, width: `${pw}px`, height: `${ph}px`, borderRadius: `${r}px` });
+        bezel.style.setProperty('--edge', `${edge}px`);
+        bezel.lastElementChild.style.backgroundImage = kind === 'art' ? `url("${coverSrc(game) || $('#hero-img').src}")` : '';
+        bezel.style.setProperty('--hue', hashHue(game.title));
+      }
+      const show = !!started && !!sides && kind === 'lights' && long - pic > 16;
       el.hidden = !show;
       sides?.run(show);
       if (!show) return;
       // Half a pixel inside the picture, so no dark line is left between them.
-      sides.edges((w - pic) / 2 / w + 0.5 / w, (w + pic) / 2 / w - 0.5 / w);
+      sides.edges((long - pic) / 2 / long + 0.5 / long, (long + pic) / 2 / long - 0.5 / long, tall);
       sides.tint(hueRgb(hashHue(game.title), 0.7, 0.8));
     }
     new ResizeObserver(() => { if (isOpen() && started) placeSides(); }).observe(stage);
-    function applyControls() { try { frame?.contentWindow?.pixelInput?.set(window.extras.gameControls(game.id)); } catch {} }
-    function loadBytes(data) {
-      try { gm().loadState(data); sfx.play('select'); toast(t('toast.autoLoaded')); } catch { toast(t('toast.loadFail'), 'error'); }
+    function applyControls() {
+      try {
+        frame?.contentWindow?.pixelInput?.set(window.extras.gameControls(game.id));
+        frame?.contentWindow?.pixelInput?.setKeys(state.config.keys);
+        frame?.contentWindow?.pixelInput?.setVibration(state.config.rumble);
+      } catch {}
+    }
+    /** Volume, speeds, frame, color and combined buttons of this game. */
+    function applySet() {
+      if (!frame || !started) return;
+      try { frame.contentWindow.pixelPlay.set(window.desk.settings(game.id), window.desk.macros(game.id)); } catch (err) { console.warn('Settings failed', err); }
+      placeSides();
+    }
+    /** Every load goes through here, so it can be undone. */
+    function putState(data) {
+      freeze(false); // the engine only takes it while it runs
+      const g = gm();
+      const now = { type: 'load', state: g.getState() };
+      g.loadState(data);
+      before = now;
+    }
+    async function undo() {
+      if (!started || !before) { toast(T('No hay nada que deshacer', 'There is nothing to undo'), 'error'); return; }
+      const b = before;
+      before = null;
+      try {
+        freeze(false);
+        if (b.type === 'load') { gm().loadState(b.state); frame.contentWindow.pixelGoals.again(); } else if (b.state) {
+          await api.writeData('states', `${game.id}-${b.slot}`, b.state);
+          if (b.shot) await api.writeData('shots', `${game.id}-${b.slot}`, b.shot);
+        } else await api.clearSlot(`${game.id}-${b.slot}`);
+        sfx.play('back');
+        toast(b.type === 'load' ? T('↩ Volviste a donde estabas', '↩ Back to where you were') : T(`↩ La ranura ${b.slot} quedó como antes`, `↩ Slot ${b.slot} is as it was before`));
+      } catch { toast(t('toast.loadFail'), 'error'); }
+    }
+    // ---- Frame by frame, slow motion and small window ----
+    function pill(icon, text, cls) { $('#speed').hidden = !text; $('#speed-icon').textContent = icon; $('#speed-text').textContent = text; $('#speed').className = `speed ${cls}`; }
+    function freeze(on) {
+      if (!started || on === frozen) return;
+      if (on) setSpeed('');
+      frozen = on;
+      try { frame.contentWindow.pixelPlay.freeze(on); } catch {}
+      if (on) pill('⏯', T('Cuadro por cuadro · F7 avanza · F2 sigue', 'Frame by frame · F7 next · F2 play'), 'ff'); else pill('', '', '');
+    }
+    async function stepFrame() { if (!started || isPaused()) return; if (!frozen) freeze(true); else await frame.contentWindow.pixelPlay.step(); }
+    async function mini(on = !small) {
+      if (on === small) return;
+      small = await api.miniWindow(on);
+      document.documentElement.dataset.mini = small ? 'on' : 'off';
+      placeSides();
+      if (started && !isPaused()) focusGame();
+    }
+    function loadBytes(data, message = t('toast.autoLoaded')) {
+      try { putState(data); frame.contentWindow.pixelGoals.again(); sfx.play('select'); toast(message); } catch { toast(t('toast.loadFail'), 'error'); }
       setPaused(false);
     }
 
@@ -733,6 +1073,13 @@
     async function close(save = true) {
       if (!isOpen()) return;
       setSpeed('');
+      freeze(false);
+      await mini(false);
+      await endClip();
+      window.netplay.stop();
+      clearInterval(counter);
+      if (unsaved) { await count(unsaved); unsaved = 0; }
+      goalInfo = null;
       const g = gm();
       if (save && g && started) {
         await autoSave();
@@ -745,6 +1092,7 @@
       window.extras.close();
       sides?.run(false);
       $('#sides').hidden = true;
+      $('#bezel').hidden = true;
       sky?.run(true);
       window.music.here(true);
       started = false;
@@ -757,8 +1105,12 @@
       root.classList.remove('idle');
       document.title = 'PixelCouch';
       if (state.config.uiMode !== 'mando') api.toggleFullscreen(false);
+      render();
       highlight(true);
       renderHero();
+      window.more.syncNow();
+      api.copyNow();
+      if (state.stale) { state.stale = false; loadGames({ quiet: true }); }
     }
 
     async function setPaused(on, view = 'main') {
@@ -767,6 +1119,7 @@
       if (on) {
         if (!isPaused()) {
           setSpeed('');
+          freeze(false);
           try { frame.contentWindow.pixelInput.release(); } catch {}
           lastShot = await grabShot();
           e.pause?.(true);
@@ -858,6 +1211,7 @@
     async function saveCheats() {
       if (cheatsFor !== game.id) return;
       applyCheats();
+      if (cheatList.some((c) => c.on)) { try { frame.contentWindow.pixelGoals.start([]); } catch {} }
       const ok = await api.writeData('cheats', game.id, new TextEncoder().encode(JSON.stringify(cheatList)));
       if (!ok) toast(t('cheats.saveFail'), 'error');
     }
@@ -1039,7 +1393,10 @@
       const g = gm();
       if (!g || !started) return;
       try {
-        const ok = await api.writeData('states', `${game.id}-${slot}`, g.getState());
+        const data = g.getState();
+        const old = { type: 'save', slot, state: await api.readData('states', `${game.id}-${slot}`), shot: await api.readData('shots', `${game.id}-${slot}`) };
+        const ok = await api.writeData('states', `${game.id}-${slot}`, data);
+        if (ok) before = old;
         if (shot) await api.writeData('shots', `${game.id}-${slot}`, shot);
         sfx.play(ok ? 'save' : 'error');
         toast(ok ? t('toast.saved', { n: slot }) : t('toast.saveFail'), ok ? '' : 'error');
@@ -1052,20 +1409,11 @@
       const data = await api.readData('states', `${game.id}-${slot}`);
       if (!data) return toast(t('toast.slotEmpty'), 'error');
       try {
-        g.loadState(data);
+        putState(data);
+        frame.contentWindow.pixelGoals.again();
         sfx.play('select');
         toast(slot === 'auto' ? t('toast.autoLoaded') : t('toast.slotLoaded', { n: slot }));
       } catch { toast(t('toast.loadFail'), 'error'); }
-    }
-
-    function openControls() {
-      const e = emu();
-      if (!e?.controlMenu) return;
-      pause.hidden = true;
-      e.controlMenu.style.display = '';
-      const watch = setInterval(() => {
-        if (!emu() || e.controlMenu.style.display === 'none') { clearInterval(watch); if (isOpen()) setPaused(true); }
-      }, 200);
     }
 
     async function act(name) {
@@ -1078,7 +1426,8 @@
         case 'video': return showVideo();
         case 'buttons': return window.extras.controlsPage(game);
         case 'cheats': return showCheats();
-        case 'controls': return openControls();
+        case 'more': return window.more.inGame(game);
+        case 'controls': return window.extras.keysPage();
         case 'exit': return close();
       }
     }
@@ -1091,8 +1440,11 @@
         try {
           if (speedMode === 'ff') g.functions.toggleFastForward(0);
           if (speedMode === 'rw') g.functions.toggleRewind(0);
+          if (speedMode === 'sm') g.functions.toggleSlowMotion(0);
+          if (mode === 'sm') g.functions.toggleSlowMotion(1);
           if (mode === 'ff') g.functions.toggleFastForward(1);
           if (mode === 'rw') g.functions.toggleRewind(1);
+          if (mode === 'rw' || speedMode === 'rw') frame.contentWindow.pixelGoals.hold(mode === 'rw');
         } catch {}
       }
       speedMode = mode;
@@ -1100,8 +1452,8 @@
       const pill = $('#speed');
       pill.hidden = !mode;
       if (mode) {
-        $('#speed-icon').textContent = mode === 'ff' ? '⏩' : '⏪';
-        $('#speed-text').textContent = t(mode === 'ff' ? 'speed.ff' : 'speed.rw');
+        $('#speed-icon').textContent = { ff: '⏩', rw: '⏪', sm: '🐢' }[mode];
+        $('#speed-text').textContent = mode === 'sm' ? T('Cámara lenta · F2 para salir', 'Slow motion · F2 to leave') : t(`speed.${mode}`);
         pill.className = `speed ${mode}`;
       }
     }
@@ -1124,6 +1476,7 @@
       if (!started) return;
       if (key === ' ' || key === 'Backspace') {
         if (isPaused()) return;
+        if (frozen) { if (down) freeze(false); return; }
         e.preventDefault?.();
         setSpeed(down ? (key === ' ' ? 'ff' : 'rw') : '');
         return;
@@ -1135,6 +1488,12 @@
         return;
       }
       if (key === 'F11') { e.preventDefault?.(); api.toggleFullscreen(); return; }
+      if (key === 'F9') { e.preventDefault?.(); takeShot(); return; }
+      if (key === 'F10') { e.preventDefault?.(); if (clip) endClip(); else if (!isPaused()) startClip(); return; }
+      if (key === 'F2') { e.preventDefault?.(); if (isPaused()) return; if (frozen) freeze(false); else setSpeed(speedMode === 'sm' ? '' : 'sm'); return; }
+      if (key === 'F3') { e.preventDefault?.(); if (!isPaused()) undo(); return; }
+      if (key === 'F6') { e.preventDefault?.(); mini(); return; }
+      if (key === 'F7') { e.preventDefault?.(); stepFrame(); return; }
       if (key === 'F5') { e.preventDefault?.(); quickSave(); return; }
       if (key === 'F8') { e.preventDefault?.(); if (!isPaused()) loadFromSlot('1'); return; }
       if (!isPaused()) return;
@@ -1198,6 +1557,7 @@
     pause.addEventListener('click', (e) => { if (e.target === pause) setPaused(false); });
     root.addEventListener('mousemove', wake);
     $('#slots-trash').addEventListener('click', () => { sfx.play('select'); window.extras.trash(game, loadBytes); });
+    $('#slots-line').addEventListener('click', () => { sfx.play('select'); window.desk.timeline(game, window.extras.close); });
     $('#slots-back').addEventListener('click', () => { sfx.play('back'); showMain(); });
     $$('.sub-back').forEach((b) => b.addEventListener('click', () => { sfx.play('back'); showMain(); }));
     $('#video-all').addEventListener('click', profileForAll);
@@ -1209,6 +1569,7 @@
     $('#player-save').addEventListener('click', () => setPaused(true, 'save'));
     $('#player-load').addEventListener('click', () => setPaused(true, 'load'));
     $('#player-fs').addEventListener('click', () => api.toggleFullscreen());
+    $('#player-mini').addEventListener('click', () => mini());
 
     window.addEventListener('message', (ev) => {
       if (ev.origin !== location.origin || ev.data?.source !== 'player' || !frame || ev.source !== frame.contentWindow) return;
@@ -1216,11 +1577,24 @@
       if (msg.type === 'started') onStarted();
       else if (msg.type === 'sram' && game && sramReady) api.writeData('saves', game.id, msg.data);
       else if (msg.type === 'key') onKey({ key: msg.key }, msg.down !== false);
+      else if (msg.type === 'goal') wonGoal(msg.id);
       else if (msg.type === 'video' && msg.level > 0) toast(t('video.lighter'));
       else if (msg.type === 'error' && !started) fail(t('toast.openFail', { m: msg.message }));
     });
 
-    return { open, close, isOpen, onKey, onPad, act, applyControls, placeSides, focusPause: () => { if (isPaused() && !mainView.hidden) moveFocus(0); } };
+    return {
+      open, close, isOpen, onKey, onPad, act, applyControls, loadGoals, applySet, undo, mini, keepMoment, load: loadBytes,
+      canUndo: () => before?.type || '', slow: () => setSpeed('sm'), step: () => freeze(true), frozen: () => frozen,
+      shot: takeShot, clip: () => (clip ? endClip() : startClip()), recording: () => !!clip,
+      resume: () => { if (isPaused()) setPaused(false); },
+      goals: () => (started ? goalInfo || { list: [] } : null),
+      goalSteps: () => { try { return frame.contentWindow.pixelGoals.progress(); } catch { return {}; } },
+      live: () => frame.contentWindow.pixelLive.stream(480),
+      friendButtons: (ids) => { try { frame.contentWindow.pixelInput.remote(ids); } catch {} },
+      friendLeft: () => { try { frame.contentWindow.pixelInput.remote([]); } catch {} },
+      playing: () => game?.id || '',
+      placeSides, focusPause: () => { if (isPaused() && !mainView.hidden) moveFocus(0); },
+    };
   })();
 
   // ---------- Library events ----------
@@ -1239,13 +1613,29 @@
     state.selected = 0;
     render();
   }));
-  els.regionSel.addEventListener('change', () => { state.region = els.regionSel.value; state.selected = 0; render(); });
-  els.folderSel.addEventListener('change', () => { state.folder = els.folderSel.value; state.selected = 0; render(); });
+  for (const k of FILTERS) $(`#filter-${k}`).addEventListener('change', (e) => { state[k] = e.target.value; state.selected = 0; render(); });
+  $('#filters-more').addEventListener('click', async () => {
+    const on = !state.config.moreFilters;
+    if (!on) for (const k of ['genre', 'year', 'players', 'status']) state[k] = '';
+    sfx.play('move');
+    applyConfig(await api.setConfig({ moreFilters: on }));
+    if (on && !state.facts) loadFacts();
+  });
+  $('#layout').addEventListener('click', async () => { sfx.play('move'); applyConfig(await api.setConfig({ layout: state.config.layout === 'list' ? 'grid' : 'list' })); highlight(true); });
+  $('#card-size').addEventListener('input', (e) => document.documentElement.style.setProperty('--card', `${e.target.value}px`));
+  $('#card-size').addEventListener('change', async (e) => { state.config = await api.setConfig({ cardSize: Number(e.target.value) }); e.target.blur(); });
+  $('#picked-fav').addEventListener('click', () => window.desk.favorites(pickedGames()));
+  $('#picked-col').addEventListener('click', () => { sfx.play('select'); window.desk.intoCollection(pickedGames()); });
+  $('#picked-mark').addEventListener('click', () => { sfx.play('select'); window.desk.markMany(pickedGames()); });
+  $('#picked-hide').addEventListener('click', () => window.desk.hide(pickedGames()));
+  $('#picked-none').addEventListener('click', () => { sfx.play('back'); pickNone(); });
+  $('#sort').addEventListener('change', (e) => { sfx.play('move'); setSort(e.target.value); });
+  $('#random').addEventListener('click', () => { sfx.play('select'); surprise(); });
   $('#filters-clear').addEventListener('click', () => { sfx.play('back'); clearFilters(); });
 
   $('#welcome-pick').addEventListener('click', pickFolder);
-  $('#change-folder').addEventListener('click', pickFolder);
-  $('#set-pick-folder').addEventListener('click', pickFolder);
+  $('#change-folder').addEventListener('click', () => { sfx.play('select'); window.desk.folders(); });
+  $('#set-pick-folder').addEventListener('click', () => { closeSettings(); window.desk.folders(); });
   $('#rescan').addEventListener('click', () => loadGames());
   $('#get-covers').addEventListener('click', fetchCovers);
   $('#covers-go').addEventListener('click', fetchCovers);
@@ -1265,6 +1655,8 @@
   $$('.seg-ui, .mode-btn').forEach((b) => b.addEventListener('click', () => setUiMode(b.dataset.ui)));
   $$('.seg-lang').forEach((b) => b.addEventListener('click', async () => { applyConfig(await api.setConfig({ lang: b.dataset.lang })); sfx.play('select'); }));
   $$('.theme-chip').forEach((chip) => chip.addEventListener('click', async () => { applyConfig(await api.setConfig({ theme: chip.dataset.theme })); sfx.play('select'); }));
+  $$('.seg-text').forEach((b) => b.addEventListener('click', async () => { applyConfig(await api.setConfig({ textSize: b.dataset.size })); sfx.play('select'); }));
+  $('#set-contrast').addEventListener('change', async (e) => applyConfig(await api.setConfig({ contrast: e.target.checked })));
   api.onFullscreen?.(() => requestAnimationFrame(() => highlight(false)));
 
   // ---------- Panel pages ----------
@@ -1278,22 +1670,107 @@
     kidsChanged: () => { applyConfig(state.config); setView('all'); renderHero(); },
     closed: () => { if (player.isOpen()) player.focusPause(); else highlight(false); },
   });
+  window.more.init({
+    api, state, sfx, toast, player, coverSrc, timeAgo, gameById,
+    setConfig: async (patch) => { state.config = await api.setConfig(patch); return state.config; },
+    reload: () => loadGames({ quiet: true }),
+    saved: () => renderHero(), // saves arrived from the TV
+  });
+  window.desk.init({
+    api, state, sfx, toast, player, launch, render, timeAgo, gameById, pick: (g) => pick(g), pickNone, pickFolder, showWho,
+    setConfig: async (patch) => { state.config = await api.setConfig(patch); return state.config; },
+    toggleFavorite: (g) => { const i = state.visible.indexOf(g); toggleFavorite(g, els.grid.children[i]?.querySelector('.fav')); },
+    reload: () => loadGames({ quiet: true }),
+    refresh: async () => { applyConfig(await api.getConfig()); await loadGames({ quiet: true }); },
+    showFrame: () => { $('#set-frame').checked = state.config.frame !== false; },
+    switchProfile: async (id) => {
+      const config = await api.useProfile(id);
+      state.stats = await api.stats();
+      cards.clear();
+      applyConfig(config);
+      setView('all');
+      await renderHero();
+      api.taskbar();
+    },
+  });
+  // A game was copied into one of the folders, or taken out of it.
+  api.onLibraryChanged?.(async () => {
+    if (player.isOpen()) { state.stale = true; return; }
+    const known = new Set(state.games.map((g) => g.path));
+    await loadGames({ quiet: true });
+    const fresh = state.games.filter((g) => !known.has(g.path)).length;
+    if (fresh) toast(T(fresh === 1 ? '1 juego nuevo' : `${fresh} juegos nuevos`, fresh === 1 ? '1 new game' : `${fresh} new games`));
+  });
+  $('#open-who').addEventListener('click', () => { sfx.play('select'); window.desk.profiles(); });
+  $('#open-stats').addEventListener('click', () => { sfx.play('select'); window.desk.stats(); });
   $('#open-music').addEventListener('click', () => { sfx.play('select'); window.extras.music(); });
   $('#open-collections').addEventListener('click', () => window.extras.collections());
-  for (const [id, run] of [['#set-music', () => window.extras.music()], ['#set-kids', () => window.extras.kidsPage()], ['#set-backup', () => window.extras.backup()]]) {
+  for (const [id, run] of [['#set-music', () => window.extras.music()], ['#set-kids', () => window.extras.kidsPage()], ['#set-backup', () => window.extras.backup()], ['#set-play', () => window.desk.playPage(null)], ['#set-check', () => window.desk.check()], ['#set-who', () => window.desk.profiles()], ['#set-keys', () => window.extras.keysPage()],
+    ['#set-tv', () => window.more.tv()], ['#set-gallery', () => window.more.gallery()], ['#set-goals', () => window.more.goals()], ['#set-online', () => window.more.join()], ['#set-update', () => window.more.update()]]) {
     $(id).addEventListener('click', () => { closeSettings(); run(); });
   }
   $('#set-frame').addEventListener('change', async (e) => applyConfig(await api.setConfig({ frame: e.target.checked })));
 
+  // ---------- Files dropped on the window, and games opened from Windows ----------
+  let dragging = 0;
+  const canDrop = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+  const dropHere = () => !player.isOpen() && !window.more.guestOpen() && !window.extras.kidsOn() && els.launching.hidden;
+  document.addEventListener('dragenter', (e) => { if (canDrop(e)) { dragging++; $('#drop').hidden = !dropHere(); } });
+  document.addEventListener('dragleave', (e) => { if (canDrop(e) && --dragging <= 0) { dragging = 0; $('#drop').hidden = true; } });
+  document.addEventListener('dragover', (e) => { if (!canDrop(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = dropHere() ? 'copy' : 'none'; });
+  document.addEventListener('drop', (e) => {
+    if (!canDrop(e)) return;
+    e.preventDefault(); // otherwise the window would open the file itself
+    dragging = 0;
+    $('#drop').hidden = true;
+    if (dropHere() && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+  });
+  async function addFiles(files) {
+    const r = await api.addFiles(Array.from(files)); // the bridge accepts files, but not a FileList
+    if (r.needFolder) { toast(T('Primero elige tu carpeta de juegos', 'Choose your game folder first'), 'error'); return; }
+    if (r.folder) { applyConfig(await api.getConfig()); showApp(); await loadGames(); return; }
+    if (r.added) { sfx.play('save'); await loadGames({ quiet: true }); }
+    const parts = [];
+    if (r.added) parts.push(T(r.added === 1 ? '1 juego agregado' : `${r.added} juegos agregados`, r.added === 1 ? '1 game added' : `${r.added} games added`));
+    if (r.same) parts.push(T(`${r.same} ya estaban`, `${r.same} already there`));
+    if (r.skipped) parts.push(T(`${r.skipped} no son juegos de Super Nintendo`, `${r.skipped} are not Super Nintendo games`));
+    if (parts.length) toast(parts.join(' · '), r.added || r.same ? '' : 'error');
+    if (r.patches.length) window.more.patchFor(r.patches[0]);
+  }
+  async function openFromWindows(g) {
+    if (!g) return;
+    if (window.more.guestOpen()) return;
+    els.settings.hidden = true;
+    window.extras.close();
+    if (player.isOpen()) await player.close();
+    launch(gameById(g.id) || g, { resume: (await api.listSlots(g.id)).some((s) => s.slot === 'auto' && s.exists) });
+  }
+  api.onOpenGame?.(openFromWindows);
+  api.onClosing?.(async () => { try { await player.close(); } finally { api.saved(); } });
+
+  // ---------- New versions ----------
+  api.onUpdate?.((u) => {
+    const box = $('#update-banner');
+    box.hidden = u.state === 'error';
+    $('#update-go').hidden = u.state !== 'ready';
+    if (u.state === 'ready') $('#update-text').textContent = T(`Hay una versión nueva: ${u.version}`, `There is a new version: ${u.version}`);
+    if (u.state === 'download') $('#update-text').textContent = T(`Descargando… ${u.percent} %`, `Downloading… ${u.percent}%`);
+    if (u.state === 'install') $('#update-text').textContent = T('Instalando. PixelCouch se abre solo al terminar.', 'Installing. PixelCouch opens again by itself.');
+    if (u.state === 'error') toast(T('No se pudo descargar. Prueba más tarde.', 'It could not be downloaded. Try later.'), 'error');
+  });
+  $('#update-go').addEventListener('click', () => { sfx.play('select'); api.goUpdate(); });
+
   // ---------- Keyboard ----------
   document.addEventListener('keydown', (e) => {
+    if (window.more.guestOpen()) return;
     if (window.extras.onKey(e)) return;
+    if (window.desk.onKey(e)) return;
     if (player.isOpen()) { if (els.launching.hidden) player.onKey(e, true); return; }
     if (els.app.hidden || !els.launching.hidden) return;
     if (!els.settings.hidden) { if (e.key === 'Escape') closeSettings(); return; }
 
     const inSearch = document.activeElement === els.search;
-    const inField = inSearch || document.activeElement?.tagName === 'SELECT';
+    const inField = inSearch || document.activeElement?.tagName === 'SELECT' || document.activeElement === $('#card-size');
     if ((e.key === '/' && !inSearch) || (e.ctrlKey && e.key.toLowerCase() === 'f')) {
       e.preventDefault();
       els.search.focus();
@@ -1301,6 +1778,7 @@
       return;
     }
     if (e.key === 'Escape') {
+      if (state.picked.size) { sfx.play('back'); pickNone(); return; }
       if (els.search.value) { els.search.value = ''; state.query = ''; render(); sfx.play('back'); }
       els.search.blur();
       return;
@@ -1309,6 +1787,11 @@
 
     const n = state.visible.length;
     if (!n) return;
+    if (!inField && !window.extras.kidsOn()) {
+      if (e.ctrlKey && e.key.toLowerCase() === 'a') { e.preventDefault(); state.visible.forEach((g) => state.picked.add(g.id)); markPicked(); return; }
+      if (e.key === 'Delete' && state.picked.size) { window.desk.hide(pickedGames()); return; }
+    }
+    if (document.activeElement === $('#card-size')) return;
     const moves = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns(), ArrowUp: -columns() };
     if (e.key in moves) {
       if (inSearch && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
@@ -1330,7 +1813,7 @@
   // ---------- Controller ----------
   pad.on((ev) => {
     if (ev.type === 'connected') { if (state.config?.uiMode !== 'mando') toast(t('toast.padConnected')); return; }
-    if (ev.type === 'disconnected') return;
+    if (ev.type === 'disconnected' || window.more.guestOpen()) return;
     if (window.extras.onPad(ev)) return;
     if (player.isOpen()) { if (els.launching.hidden) player.onPad(ev); return; }
     if (ev.type === 'release' || !els.launching.hidden) return;
@@ -1421,12 +1904,17 @@
       window.music.here(true);
     };
     if (state.config.uiMode === 'mando') api.toggleFullscreen(true);
+    state.stats = await api.stats();
     if (!state.config.romFolder) {
       els.welcome.hidden = false;
+      openFromWindows(await api.openReady());
       return;
     }
     showApp();
     try { await loadGames({ quiet: true }); } finally { await endSplash(); }
+    openFromWindows(await api.openReady());
+    window.more.syncNow();
+    setInterval(() => { if (!player.isOpen() && document.hasFocus()) window.more.syncNow(); }, 60000);
     if (!window.launcher) window.music.here(false);
   }
 
@@ -1457,7 +1945,7 @@
       'Jungle Rumble (USA)', 'Frost Fortress (Europe)', 'Retro Rally DX [HACK]', 'Wizard Tower (USA)',
     ];
     const regions = { USA: 'USA', Europe: 'EUR', Japan: 'JPN', World: 'WORLD', Spain: 'ESP' };
-    const cfg = { romFolder: 'D:\\Games\\SNES', emulatorPath: '', playMode: 'integrado', uiMode: 'pc', lang: 'auto', sounds: true, fullscreen: false, hideMenu: false, theme: 'galaxia', favorites: [], recents: [], videoProfile: 'mejora', videoByGame: {} };
+    const cfg = { romFolder: 'D:\\Games\\SNES', emulatorPath: '', playMode: 'integrado', uiMode: 'pc', lang: 'auto', sounds: true, fullscreen: false, hideMenu: false, theme: 'galaxia', favorites: [], recents: [], videoProfile: 'mejora', videoByGame: {}, folders: [], hidden: [], profile: '', profiles: [], marks: {}, gameSet: {}, playSet: {}, macros: {}, timeline: 5, layout: 'grid', cardSize: 176 };
     const params = new URLSearchParams(location.search);
     if (params.get('theme')) cfg.theme = params.get('theme');
     if (params.get('ui')) cfg.uiMode = params.get('ui');
@@ -1487,12 +1975,63 @@
       readData: async (kind, key) => (kind === 'shots' ? enc(demoArt('', (parseInt(key.slice(-1), 10) || 3) * 47, false)) : null),
       writeData: async () => true,
       classicSram: async () => null,
-      listSlots: async () => ['auto', '1', '2', '3', '4'].map((slot, i) => ({ slot, exists: i < 3, time: Date.now() - (i + 1) * 3_600_000 })),
+      listSlots: async () => ['auto', '1', '2', '3', '4', '5', '6', '7', '8'].map((slot, i) => ({ slot, exists: i < 3, time: Date.now() - (i + 1) * 3_600_000 })),
       toggleFullscreen: async () => false,
       trashList: async () => [],
       trashRead: async () => null,
       kidsCheck: async () => true,
       kidsSetPin: async () => true,
+      openReady: async () => null,
+      stats: async () => ({}),
+      addTime: async () => ({}),
+      infoAll: async () => null,
+      infoText: async () => null,
+      addFiles: async () => ({ added: 0, same: 0, skipped: 0, patches: [] }),
+      patchGame: async () => null,
+      pickCover: async () => null,
+      clearCover: async () => {},
+      saveShot: async () => null,
+      clipStart: async () => true,
+      clipPart: async () => true,
+      clipEnd: async () => null,
+      mediaList: async () => [],
+      mediaOpen: async () => {},
+      mediaFolder: async () => {},
+      mediaTrash: async () => {},
+      syncState: async () => ({ on: false }),
+      syncPair: async () => ({ ok: false, reason: 'away' }),
+      syncRun: async () => ({ ok: false, reason: 'off' }),
+      syncOff: async () => {},
+      retroState: async () => ({ user: '' }),
+      retroLogin: async () => ({ ok: false }),
+      retroLogout: async () => {},
+      retroGame: async () => null,
+      retroAward: async () => false,
+      retroPing: async () => {},
+      checkUpdate: async () => ({ version: '' }),
+      goUpdate: async () => {},
+      addFolder: async () => null,
+      dropFolder: async () => {},
+      useProfile: async () => cfg,
+      addProfile: async () => cfg,
+      renameProfile: async () => cfg,
+      removeProfile: async () => cfg,
+      copyState: async () => ({ dir: '', last: 0, places: [] }),
+      copyTo: async () => null,
+      copyNow: async () => ({ ok: false }),
+      copyOff: async () => {},
+      addMoment: async () => true,
+      moments: async () => [],
+      readMoment: async () => null,
+      clearSlot: async () => true,
+      days: async () => ({}),
+      shortcut: async () => false,
+      showGame: async () => {},
+      trashGames: async () => 0,
+      checkLibrary: async () => ({ same: [], damaged: [], total: games.length }),
+      miniWindow: async () => false,
+      zoom: async () => {},
+      taskbar: async () => {},
     };
   }
 

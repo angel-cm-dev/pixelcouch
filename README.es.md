@@ -28,6 +28,9 @@
   <img src="docs/screenshots/library-es.png" alt="Biblioteca de PixelCouch con portadas, búsqueda, filtros y Seguir jugando" width="92%">
 </p>
 
+### Novedades de la 1.6
+Menú de clic derecho, varias carpetas, vista de lista, accesos directos, perfiles, copias automáticas, estadísticas, línea de tiempo, deshacer (F3), cámara lenta (F2), cuadro por cuadro (F7), ventana pequeña siempre visible (F6), botones combinados, marcos y ajustes por juego.
+
 ## ✨ ¿Por qué PixelCouch?
 
 Los emuladores clásicos emulan de maravilla, pero no ayudan a *explorar* tu colección. PixelCouch es una interfaz
@@ -52,6 +55,9 @@ moderna para el núcleo de [Snes9x](https://github.com/snes9xgit/snes9x) centrad
 - Títulos limpios: `(USA) [!] [T+Spa] (V1.1)` se convierten en etiquetas
 - Búsqueda instantánea, sin importar tildes
 - Favoritos, recientes y **filtros** (originales/hacks, región, subcarpeta)
+- **Arrastra juegos** a la ventana o ábrelos con doble clic desde Windows
+- Año, género, jugadores, tiempo jugado y botón *Sorpréndeme*
+- Aplica **parches IPS / UPS / BPS** sin tocar el original
 
 </td>
 <td width="50%" valign="top">
@@ -72,15 +78,19 @@ moderna para el núcleo de [Snes9x](https://github.com/snes9xgit/snes9x) centrad
 - Menú de pausa propio (<kbd>Esc</kbd> o <kbd>Select</kbd>+<kbd>Start</kbd>)
 - **⏩ Avance rápido** y **⏪ rebobinar** (mantén <kbd>Espacio</kbd> / <kbd>Retroceso</kbd> o RT / LT)
 - Pantalla completa con <kbd>F11</kbd> y barra que se oculta sola
+- **Fotos** (<kbd>F9</kbd>) y **videos** (<kbd>F10</kbd>) con su galería
+- **Juega en línea** con un amigo, que no necesita tener el juego
+- **Logros** con tu cuenta de [RetroAchievements](https://retroachievements.org)
 
 </td>
 <td valign="top">
 
 ### 💾 Partidas sin complicaciones
-- **4 ranuras por juego** con captura y fecha, más autoguardado al salir
+- **8 ranuras por juego** con captura y fecha, más autoguardado al salir
 - La partida del juego (SRAM) se guarda cada 30 s y al salir
 - **Importa tus partidas del Snes9x clásico** automáticamente
 - Una partida vacía nunca puede sobrescribir tu progreso
+- **Las mismas partidas en la PC y la TV** por tu Wi-Fi
 
 </td>
 </tr>
@@ -96,7 +106,7 @@ moderna para el núcleo de [Snes9x](https://github.com/snes9xgit/snes9x) centrad
 <td valign="top">
 
 ### 🎨 Detalles
-- Tres temas: **Galaxia**, **Neón** y **Consola** (claro)
+- Seis temas: **Galaxia**, **Neón**, **Arcade**, **Portátil**, **Medianoche** y **Consola** (claro)
 - Fondo animado de estrellas pixeladas y microinteracciones suaves
 - Sonidos de interfaz sintetizados (se pueden desactivar)
 - **Español e inglés**, detectado automáticamente
@@ -141,6 +151,7 @@ moderna para el núcleo de [Snes9x](https://github.com/snes9xgit/snes9x) centrad
 | Pausa (en el juego) | **Select + Start** o Home | <kbd>Esc</kbd> |
 | Avance rápido / rebobinar (mantener) | **RT / LT** | <kbd>Espacio</kbd> / <kbd>Retroceso</kbd> |
 | Guardado / carga rápida | — | <kbd>F5</kbd> / <kbd>F8</kbd> |
+| Foto / video | Pausa → Más | <kbd>F9</kbd> / <kbd>F10</kbd> |
 
 En el juego, los botones funcionan como un mando de SNES. Teclado: A = <kbd>Z</kbd>, B = <kbd>X</kbd>, X = <kbd>A</kbd>,
 Y = <kbd>S</kbd>, L/R = <kbd>Q</kbd>/<kbd>E</kbd>, Start = <kbd>Enter</kbd>, Select = <kbd>V</kbd>.

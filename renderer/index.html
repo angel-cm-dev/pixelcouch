@@ -2,10 +2,11 @@
 <html lang="en" data-theme="galaxia" data-ui="pc">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' app: data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src 'self'; media-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' app: data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src 'self'; media-src 'self' app:">
   <title>PixelCouch</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="extras.css">
+  <link rel="stylesheet" href="desk.css">
 </head>
 <body>
   <canvas id="bg" aria-hidden="true"></canvas>
@@ -50,7 +51,15 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8zM3.5 12l8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5"/></svg>
           <span data-i18n="nav.collections"></span>
         </button>
+        <button class="nav-item" id="open-stats">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+          <span data-i18n="nav.stats"></span>
+        </button>
       </nav>
+      <button class="nav-item" id="open-who">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a4 4 0 0 1 0 8 4 4 0 0 1 0-8zM5 20.5a7 7 0 0 1 14 0"/></svg>
+        <span id="who-name"></span>
+      </button>
       <div class="mode-switch" role="radiogroup" data-i18n-aria="mode.label">
         <button class="mode-btn" data-ui="pc" role="radio" data-i18n-title="mode.pcTitle">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
@@ -118,9 +127,19 @@
           </button>
         </div>
 
+        <div id="update-banner" class="banner" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 19.5h16"/></svg>
+          <span id="update-text"></span>
+          <button class="btn btn-primary btn-sm" id="update-go" data-i18n="update.go"></button>
+        </div>
+
         <div class="heading">
           <h2 id="view-title"></h2>
           <p id="view-sub"></p>
+          <div class="view-tools">
+            <input type="range" id="card-size" min="130" max="320" step="2" data-i18n-aria="view.size" data-i18n-title="view.size">
+            <button class="btn btn-ghost btn-sm icon-btn" id="layout" data-i18n-title="view.list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.500h16"/></svg></button>
+          </div>
         </div>
 
         <div class="filters" id="filters">
@@ -137,7 +156,19 @@
             <span data-i18n="filters.folder"></span>
             <select id="filter-folder"></select>
           </label>
+          <label class="select">
+            <span data-i18n="sort.label"></span>
+            <select id="sort"></select>
+          </label>
+          <button class="btn btn-ghost btn-sm" id="filters-more" data-i18n="filters.more"></button>
+          <button class="btn btn-ghost btn-sm" id="random"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg><span data-i18n="random.go"></span></button>
           <button class="btn btn-ghost btn-sm" id="filters-clear" hidden data-i18n="filters.clear"></button>
+          <div class="more-filters" id="more-filters" hidden>
+            <label class="select"><span data-i18n="filters.status"></span><select id="filter-status"></select></label>
+            <label class="select"><span data-i18n="filters.genre"></span><select id="filter-genre"></select></label>
+            <label class="select"><span data-i18n="filters.year"></span><select id="filter-year"></select></label>
+            <label class="select"><span data-i18n="filters.players"></span><select id="filter-players"></select></label>
+          </div>
         </div>
 
         <div id="emu-warning" class="banner" hidden>
@@ -156,6 +187,14 @@
         </div>
       </div>
 
+      <div class="pick-bar" id="picked" hidden>
+        <b id="picked-count"></b>
+        <button class="btn btn-ghost btn-sm" id="picked-fav" data-i18n="picked.fav"></button>
+        <button class="btn btn-ghost btn-sm" id="picked-col" data-i18n="picked.col"></button>
+        <button class="btn btn-ghost btn-sm" id="picked-mark" data-i18n="picked.mark"></button>
+        <button class="btn btn-ghost btn-sm" id="picked-hide" data-i18n="picked.hide"></button>
+        <button class="btn btn-primary btn-sm" id="picked-none" data-i18n="picked.none"></button>
+      </div>
       <footer class="statusbar">
         <div class="hints hints-pc">
           <span><kbd>/</kbd> <span data-i18n="hint.search"></span></span>
@@ -227,6 +266,14 @@
         </div>
       </div>
 
+      <div class="field">
+        <label data-i18n="settings.text"></label>
+        <div class="segmented" role="radiogroup" data-i18n-aria="settings.text">
+          <button class="seg seg-text" data-size="normal" role="radio" data-i18n="settings.textNormal"></button>
+          <button class="seg seg-text" data-size="big" role="radio" data-i18n="settings.textBig"></button>
+          <button class="seg seg-text" data-size="huge" role="radio" data-i18n="settings.textHuge"></button>
+        </div>
+      </div>
       <div class="field toggles">
         <label class="toggle">
           <input type="checkbox" id="set-sounds">
@@ -242,6 +289,11 @@
           <input type="checkbox" id="set-fullscreen">
           <span class="switch" aria-hidden="true"></span>
           <span data-i18n="settings.fullscreen"></span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="set-contrast">
+          <span class="switch" aria-hidden="true"></span>
+          <span data-i18n="settings.contrast"></span>
         </label>
         <label class="toggle" id="row-hidemenu">
           <input type="checkbox" id="set-hidemenu">
@@ -262,9 +314,18 @@
         </div>
 
       <div class="field settings-more">
+        <button class="btn btn-ghost" id="set-play" data-i18n="play.title"></button>
+        <button class="btn btn-ghost" id="set-who" data-i18n="who.title"></button>
+        <button class="btn btn-ghost" id="set-check" data-i18n="check.title"></button>
         <button class="btn btn-ghost" id="set-music" data-i18n="music.title"></button>
+        <button class="btn btn-ghost" id="set-keys" data-i18n="pause.controls"></button>
         <button class="btn btn-ghost" id="set-kids" data-i18n="kids.title"></button>
         <button class="btn btn-ghost" id="set-backup" data-i18n="backup.title"></button>
+        <button class="btn btn-ghost" id="set-tv" data-i18n="tv.title"></button>
+        <button class="btn btn-ghost" id="set-gallery" data-i18n="gallery.title"></button>
+        <button class="btn btn-ghost" id="set-goals" data-i18n="goals.title"></button>
+        <button class="btn btn-ghost" id="set-online" data-i18n="online.title"></button>
+        <button class="btn btn-ghost" id="set-update" data-i18n="update.check"></button>
       </div>
       </div>
     </div>
@@ -285,7 +346,8 @@
         <button class="btn btn-ghost icon-btn" id="player-load" data-i18n-title="player.load">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
         </button>
-        <button class="btn btn-ghost icon-btn" id="player-fs" data-i18n-title="player.fs">
+        <button class="btn btn-ghost icon-btn" id="player-mini" data-i18n-title="player.mini"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 5h17v14h-17zM12 12h6v4.500h-6z"/></svg></button>
+          <button class="btn btn-ghost icon-btn" id="player-fs" data-i18n-title="player.fs">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         </button>
         <button class="btn btn-primary btn-sm" id="player-menu">
@@ -296,6 +358,8 @@
     </div>
     <div class="player-stage" id="player-stage"></div>
     <canvas id="sides" aria-hidden="true" hidden></canvas>
+    <div class="bezel" id="bezel" aria-hidden="true" hidden><i></i><s></s></div>
+    <div class="rec" id="rec" hidden><i></i><b id="rec-time">0:00</b></div>
     <div class="speed" id="speed" hidden><span id="speed-icon">⏩</span><b id="speed-text"></b></div>
 
     <!-- Pause menu -->
@@ -312,6 +376,7 @@
               <button class="pause-item" data-act="video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span data-i18n="pause.video"></span><em id="pause-video-now"></em></button>
               <button class="pause-item" data-act="cheats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span data-i18n="pause.cheats"></span><em id="pause-cheats-now"></em></button>
               <button class="pause-item" data-act="buttons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v7M5 15v5M12 4v3M12 11v9M19 4v9M19 17v3M2.8 11h4.4M9.8 7h4.4M16.8 17h4.4"/></svg><span data-i18n="pause.buttons"></span></button>
+              <button class="pause-item" data-act="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="pause.more"></span></button>
               <button class="pause-item" data-act="restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg><span data-i18n="pause.restart"></span></button>
               <button class="pause-item" data-act="controls"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 10v4M5 12h4M16 11h.01M18 13h.01"/></svg><span data-i18n="pause.controls"></span></button>
               <button class="pause-item danger" data-act="exit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span data-i18n="pause.exit"></span></button>
@@ -332,6 +397,9 @@
                 <div class="pad-row sep"><span data-i18n="keys.ff"></span><b><kbd data-i18n="keys.space"></kbd></b></div>
                 <div class="pad-row"><span data-i18n="keys.rw"></span><b><kbd data-i18n="keys.backspace"></kbd></b></div>
                 <div class="pad-row"><span data-i18n="keys.quick"></span><b><kbd>F5</kbd><kbd>F8</kbd></b></div>
+                <div class="pad-row"><span data-i18n="keys.slow"></span><b><kbd>F2</kbd><kbd>F7</kbd></b></div>
+              <div class="pad-row"><span data-i18n="keys.undo"></span><b><kbd>F3</kbd><kbd>F6</kbd></b></div>
+              <div class="pad-row"><span data-i18n="keys.media"></span><b><kbd>F9</kbd><kbd>F10</kbd></b></div>
               </div>
               <div class="pad km-pad-body">
                 <div class="pad-row"><span data-i18n="keys.gameButtons"></span><b data-i18n="keys.likePad"></b></div>
@@ -380,6 +448,7 @@
           <h2 id="slots-title"></h2>
           <div class="slots" id="slots"></div>
           <button class="btn btn-ghost" id="slots-trash" data-i18n="slots.trash"></button>
+          <button class="btn btn-ghost" id="slots-line" data-i18n="slots.line"></button>
           <button class="btn btn-ghost" id="slots-back">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span data-i18n="slots.back"></span>
           </button>
@@ -399,6 +468,9 @@
     </div>
   </div>
 
+  <!-- Right-click menu of a game -->
+  <div id="menu" class="menu" role="menu" hidden></div>
+
   <!-- Launch screen -->
   <div id="launching" class="launching" hidden aria-live="polite">
     <div class="launch-inner">
@@ -409,6 +481,15 @@
     </div>
   </div>
 
+  <!-- Playing in the game of a friend -->
+  <section id="guest" class="guest" hidden>
+    <video playsinline></video>
+    <button class="btn btn-ghost" data-i18n="guest.leave"></button>
+  </section>
+
+  <!-- Dragging files over the window -->
+  <div id="drop" class="drop" hidden><p data-i18n="drop.text"></p></div>
+
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <script src="i18n.js"></script>
@@ -417,7 +498,14 @@
   <script src="gamepad.js"></script>
   <script src="sky.js"></script>
   <script src="music.js"></script>
+  <script src="keys.js"></script>
+  <script src="rumble.js"></script>
+  <script src="macros.js"></script>
+  <script src="stats.js"></script>
   <script src="extras.js"></script>
-  <script src="app.js"></script>
+  <script src="net.js"></script>
+  <script src="more.js"></script>
+  <script src="desk.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

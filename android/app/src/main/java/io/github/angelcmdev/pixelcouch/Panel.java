@@ -56,6 +56,12 @@ final class Panel extends FrameLayout {
         addView(card, new LayoutParams(Math.min(Ui.px(c, 400), (int) (screen * .9f)), -1));
         setVisibility(GONE);
     }
+    /** While it is open the selection never leaves for what is behind. */
+    @Override public View focusSearch(View from, int direction) {
+        View to = super.focusSearch(from, direction);
+        for (Object p = to; p instanceof View; p = ((View) p).getParent()) if (p == this) return to;
+        return isOpen() ? from : to;
+    }
     boolean isOpen() { return getVisibility() == VISIBLE && getAlpha() > 0 && isEnabled(); }
 
     /** Starts a page: its rows are added next. */

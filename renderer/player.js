@@ -36,8 +36,12 @@
 
   // PixelCouch handles: Esc (pause), F11 (fullscreen), F5/F8 (quick save/load),
   // Space (hold to fast-forward) and Backspace (hold to rewind).
-  const HANDLED = new Set(['Escape', 'F11', 'F5', 'F8', ' ', 'Backspace']);
+  // F9 takes a picture and F10 starts or ends a clip. F2 slow motion, F3 undo, F6 small window, F7 frame by frame.
+  const HANDLED = new Set(['Escape', 'F11', 'F2', 'F3', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', ' ', 'Backspace']);
+  let macros = [];
   const forward = (down) => (e) => {
+    const m = !HANDLED.has(e.key) && !e.ctrlKey && macros.find((o) => o.key?.code === e.keyCode);
+    if (m) { e.preventDefault(); e.stopPropagation(); if (down && !e.repeat) playMacro(m); return; }
     if (!HANDLED.has(e.key)) return;
     e.preventDefault();
     e.stopPropagation();
@@ -99,13 +103,288 @@
       return send(player, out, value);
     };
   }
+  // ---- Keyboard and controllers: the same for every game ----
+  const PK = window.pixelKeys;
+  let players = PK.defaults();
+  const down = [new Set(), new Set()]; // what each controller has pressed
+  const sent = [new Set(), new Set()]; // buttons the game believes are pressed
+  function applyKeys() {
+    const emu = window.EJS_emulator;
+    if (!emu) return;
+    emu.controls = { 0: {}, 1: {}, 2: {}, 3: {} };
+    players.forEach((p, n) => PK.BUTTONS.forEach((b, i) => { emu.controls[n][b.id] = { value: p.key[i] ? p.key[i].code : 0, value2: '' }; }));
+  }
+  function sendPad(n) {
+    const emu = window.EJS_emulator;
+    PK.BUTTONS.forEach((b, i) => {
+      const on = !emu.paused && players[n].pad[i].some((l) => down[n].has(l));
+      if (on === sent[n].has(b.id)) return;
+      if (on) sent[n].add(b.id); else sent[n].delete(b.id);
+      emu.gameManager.simulateInput(n, b.id, on ? 1 : 0);
+    });
+  }
+  // The first controller connected is player 1 and the next one player 2.
+  function onGamepad(e) {
+    const emu = window.EJS_emulator;
+    if (!emu?.started) return;
+    const n = emu.gamepad.gamepads.filter(Boolean).map((g) => g.index).indexOf(e.gamepadIndex);
+    if (n < 0 || n > 1) return;
+    if (e.type === 'axischanged') {
+      down[n].delete(`${e.axis}:+1`);
+      down[n].delete(`${e.axis}:-1`);
+      if (Math.abs(e.value) > 0.5) down[n].add(`${e.axis}:${e.value > 0 ? '+1' : '-1'}`);
+    } else {
+      const label = typeof e.label === 'string' && e.label ? e.label : `GAMEPAD_${e.index}`;
+      const m = n === 0 && macros.find((o) => o.pad === label);
+      if (m) { if (e.type === 'buttondown') playMacro(m); return; }
+      if (e.type === 'buttondown') down[n].add(label); else down[n].delete(label);
+    }
+    sendPad(n);
+  }
+  // ---- Vibration: follows the sound of the game ----
+  let vibration = 'off';
+  const hits = new window.rumble.HitDetector();
+  let ears = null;
+  function listen(emu) {
+    const al = emu.Module?.AL?.currentCtx;
+    if (!al?.audioCtx) return;
+    if (!ears || ears.ctx !== al.audioCtx) {
+      const ctx = al.audioCtx;
+      const bass = ctx.createAnalyser();
+      const all = ctx.createAnalyser();
+      const low = ctx.createBiquadFilter();
+      low.type = 'lowpass';
+      low.frequency.value = 160;
+      for (const a of [bass, all]) a.fftSize = 1024;
+      low.connect(bass);
+      ears = { ctx, bass, all, low, known: new Set(), buf: new Float32Array(1024) };
+    }
+    for (const id of Object.keys(al.sources || {})) {
+      const g = al.sources[id]?.gain;
+      if (g && !ears.known.has(g)) { ears.known.add(g); g.connect(ears.low); g.connect(ears.all); }
+    }
+  }
+  let volume = 0.5;
+  const loud = (a) => { a.getFloatTimeDomainData(ears.buf); let s = 0; for (const v of ears.buf) s += v * v; return Math.min(1, Math.sqrt(s / ears.buf.length) * (volume ? 1.1 / volume : 0)); };
+  let ticks = 0;
+  setInterval(() => {
+    const emu = window.EJS_emulator;
+    if (!emu?.started || emu.paused || vibration === 'off') return;
+    if (ticks++ % 60 === 0) listen(emu);
+    if (!ears) return;
+    const strength = hits.feed(loud(ears.bass), loud(ears.all), performance.now());
+    if (!strength) return;
+    window.__hits = (window.__hits || 0) + 1;
+    for (const gp of [...(navigator.getGamepads?.() || [])].filter(Boolean).slice(0, 2)) window.rumble.shake(gp, strength, vibration);
+  }, 16);
+
+  // ---- Combined buttons: a whole move with one key, counted in frames of the game ----
+  let move = null; // { m, start, on }
+  const press = (id, on) => window.EJS_emulator.gameManager.functions.simulateInput(0, id, on ? 1 : 0);
+  function playMacro(m) {
+    const emu = window.EJS_emulator;
+    if (!emu?.started || emu.paused || move) return;
+    move = { m, start: emu.gameManager.functions.getFrameNum(), on: [] };
+    nextStep();
+  }
+  function endMacro() { if (!move) return; for (const id of move.on) press(id, false); move = null; }
+  function nextStep() {
+    if (!move) return;
+    const now = window.pixelMacros.during(move.m, window.EJS_emulator.gameManager.functions.getFrameNum() - move.start);
+    if (!now) { endMacro(); return; }
+    for (const id of move.on) if (!now.includes(id)) press(id, false);
+    for (const id of now) if (!move.on.includes(id)) press(id, true);
+    move.on = now;
+    setTimeout(nextStep, 3);
+  }
+
+  // ---- Volume, speeds and frame by frame ----
+  function applyPlay(emu, s) {
+    volume = s.volume / 100;
+    emu.volume = volume;
+    emu.setVolume(volume);
+    emu.gameManager.functions.setFastForwardRatio(s.ff);
+    emu.gameManager.functions.setSlowMotionRatio(s.slow);
+  }
+  let frozen = false;
+  window.pixelPlay = {
+    set(s, list) {
+      macros = window.pixelMacros.clean(list, PK.RESERVED);
+      const emu = window.EJS_emulator;
+      if (!emu?.started) return;
+      applyPlay(emu, s);
+      clearTimeout(this.later);
+      this.later = setTimeout(() => applyPlay(emu, s), 700); // after the engine has loaded its own old settings
+    },
+    macro: (m) => playMacro(m),
+    freeze(on) { if (on === frozen) return; frozen = on; endMacro(); window.EJS_emulator.gameManager.functions.toggleMainLoop(on ? 0 : 1); },
+    /** One frame more. Buttons held down count. */
+    async step() {
+      const f = window.EJS_emulator.gameManager.functions;
+      const from = f.getFrameNum();
+      f.toggleMainLoop(1);
+      const end = performance.now() + 500;
+      while (f.getFrameNum() === from && performance.now() < end) await new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
+      if (frozen || window.EJS_emulator.paused) f.toggleMainLoop(0);
+      return f.getFrameNum() - from;
+    },
+    frame: () => window.EJS_emulator.gameManager.functions.getFrameNum(),
+  };
+
+  function takeInput(emu) {
+    // The engine looks at the controller every 10 ms. More often, a press reaches the next frame sooner.
+    const pads = emu.gamepad;
+    pads.terminate();
+    pads.loop = () => { pads.updateGamepadState(); pads.timeout = setTimeout(pads.loop, 4); };
+    pads.loop();
+    for (const type of ['axischanged', 'buttondown', 'buttonup']) emu.gamepad.on(type, onGamepad);
+    applyKeys();
+    setTimeout(applyKeys, 600); // after the engine has loaded its own old settings
+  }
+
   window.pixelInput = {
+    setVibration(level) { vibration = level || 'normal'; hits.reset(); },
+    setKeys(list) { players = PK.clean(list); applyKeys(); },
     set(c) { if (c) controls = c; },
+    /** Buttons of the friend who plays from another PC, always player 2. */
+    remote(ids) {
+      const emu = window.EJS_emulator;
+      if (!emu?.started) return;
+      const now = new Set(emu.paused ? [] : ids);
+      for (const { id } of PK.BUTTONS) if (now.has(id) !== sent[1].has(id)) { if (now.has(id)) sent[1].add(id); else sent[1].delete(id); emu.gameManager.simulateInput(1, id, now.has(id) ? 1 : 0); }
+    },
     /** Lets go of everything, for example when the game is paused. */
-    release() { for (const e of held.values()) clearInterval(e.timer); for (const [k, e] of held) window.EJS_emulator?.gameManager?.functions.simulateInput(Number(k.split(':')[0]), e.out, 0); held.clear(); },
+    release() { endMacro(); for (const e of held.values()) clearInterval(e.timer); for (const [k, e] of held) window.EJS_emulator?.gameManager?.functions.simulateInput(Number(k.split(':')[0]), e.out, 0); held.clear(); for (const s of [...down, ...sent]) s.clear(); },
+  };
+
+  // The engine writes its own notices ("Fast-Forward", "Rewinding") over the picture. PixelCouch has its own.
+  function hideEngineNotices() {
+    const proto = EJS_GameManager.prototype;
+    // The engine's own menu puts 6 again when the game starts.
+    proto.setRewindGranularity = function () { this.functions.setRewindGranularity(3); };
+    const original = proto.getRetroArchCfg;
+    proto.getRetroArchCfg = function () {
+      // The picture stays in the middle, also in tall windows.
+      const cfg = original.call(this).replace('video_top_portrait_viewport = true', 'video_top_portrait_viewport = false')
+        .replace('rewind_granularity = 6', 'rewind_granularity = 3\nrewind_buffer_size = "67108864"');
+      return `${cfg}video_font_enable = false
+menu_enable_widgets = false
+notification_show_fast_forward = false
+fps_show = false
+`;
+    };
+  }
+
+  // ---- Picture and sound of the game, for clips and for a friend far away ----
+  let sound = null; // { ctx, out, known }
+  /** Only the picture, without black bands, always at the same size even if the window changes. */
+  async function liveStream(height) {
+    const emu = window.EJS_emulator;
+    const aspect = emu.gameManager.getVideoDimensions('aspect') || 4 / 3;
+    const video = document.createElement('video');
+    video.muted = true;
+    video.srcObject = (emu.canvas || document.querySelector('canvas')).captureStream();
+    video.play().catch(() => {}); // while paused the first picture arrives later
+    const out = document.createElement('canvas');
+    out.height = height;
+    out.width = Math.round((height * aspect) / 2) * 2;
+    const pen = out.getContext('2d', { alpha: false });
+    const stream = out.captureStream();
+    const track = stream.getVideoTracks()[0];
+    const draw = () => {
+      if (track.readyState === 'ended') { video.srcObject.getTracks().forEach((t) => t.stop()); video.srcObject = null; return; }
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      const pw = Math.min(w, h * aspect);
+      const ph = Math.min(h, w / aspect);
+      if (w) pen.drawImage(video, (w - pw) / 2, (h - ph) / 2, pw, ph, 0, 0, out.width, out.height);
+      video.requestVideoFrameCallback(draw);
+    };
+    // Also ends when the game is paused and no new picture arrives.
+    const over = setInterval(() => { if (track.readyState === 'ended') { clearInterval(over); video.srcObject?.getTracks().forEach((t) => t.stop()); } }, 1000);
+    video.requestVideoFrameCallback(draw);
+    const al = emu.Module?.AL?.currentCtx;
+    if (al?.audioCtx) {
+      if (!sound || sound.ctx !== al.audioCtx) sound = { ctx: al.audioCtx, out: al.audioCtx.createMediaStreamDestination(), known: new Set() };
+      joinSound();
+      stream.addTrack(sound.out.stream.getAudioTracks()[0].clone());
+    }
+    return stream;
+  }
+  function joinSound() {
+    const al = window.EJS_emulator?.Module?.AL?.currentCtx;
+    if (!sound || !al) return;
+    for (const id of Object.keys(al.sources || {})) {
+      const g = al.sources[id]?.gain;
+      if (g && !sound.known.has(g)) { sound.known.add(g); g.connect(sound.out); }
+    }
+  }
+  setInterval(joinSound, 1000);
+  window.pixelLive = { stream: liveStream };
+
+  // ---- Achievements: the rules are checked once per frame of the game ----
+  let goals = null; // { list: [{ id, trigger }], ram, frame, skip }
+  function startGoals(list) {
+    goals = { list: [], ram: -1, frame: -1, tries: 0, skip: false };
+    for (const g of list) {
+      try {
+        const trigger = new window.cheevos.Trigger(g.rule);
+        if (!window.cheevos.readable(trigger)) throw new Error('address');
+        goals.list.push({ id: g.id, trigger });
+      } catch (err) { console.warn('achievement not supported', g.id, err.message); }
+    }
+    return goals.list.length;
+  }
+  const again = () => { for (const g of goals?.list || []) g.trigger.reset(); };
+  function locate(emu) {
+    const M = emu.Module;
+    const state = () => { const [size, at] = emu.gameManager.functions.saveStateInfo().split('|').map(Number); return { at, data: size && at ? M.HEAPU8.slice(at, at + size) : new Uint8Array(0) }; };
+    const first = state();
+    const places = window.cheevos.findRam(M.HEAPU8, first.data, first.at, first.at + first.data.length);
+    // Only the real one shows up in a new state after changing it. One byte is changed and put back before the game goes on.
+    const LAST = 131071;
+    return places.find((p) => {
+      const was = M.HEAPU8[p + LAST];
+      M.HEAPU8[p + LAST] = was ^ 1;
+      let differs = false;
+      try { differs = window.cheevos.lastByte(state().data) === (was ^ 1); } finally { M.HEAPU8[p + LAST] = was; }
+      return differs;
+    }) ?? -1;
+  }
+  function checkGoals() {
+    requestAnimationFrame(checkGoals);
+    const emu = window.EJS_emulator;
+    if (!goals?.list.length || !emu?.started || emu.paused || goals.skip) return;
+    const n = emu.gameManager.functions.getFrameNum();
+    if (n === goals.frame) return;
+    goals.frame = n;
+    if (goals.ram < 0) {
+      if (n < 60 || goals.tries > 8 || n % 60) return;
+      goals.tries++;
+      goals.ram = locate(emu);
+      if (goals.ram < 0) return;
+    }
+    const heap = emu.Module.HEAPU8;
+    const { ram } = goals;
+    const peek = (a) => (a < 131072 ? heap[ram + a] : 0);
+    for (const g of goals.list) {
+      if (g.trigger.done || !g.trigger.frame(peek)) continue;
+      send('goal', { id: g.id });
+    }
+  }
+  requestAnimationFrame(checkGoals);
+  window.pixelGoals = {
+    start: startGoals,
+    again,
+    /** While rewinding nothing is counted. */
+    hold(on) { if (!goals) return; goals.skip = on; if (!on) again(); },
+    progress() { const out = {}; for (const { id, trigger: t } of goals?.list || []) if (t.goal && t.measured) out[id] = [Math.min(t.measured, t.goal), t.goal]; return out; },
+    get found() { return !!goals && goals.ram >= 0; },
+    get ram() { return goals ? goals.ram : -1; },
   };
 
   function attach(emu) {
+    hideEngineNotices();
     const latency = Number(params.get('latency'));
     if (latency >= 64 && latency <= 512) setAudioLatency(latency);
     emu.rewindEnabled = true; // read when the core is created, which has not happened yet
@@ -118,7 +397,7 @@
     const origError = emu.startGameError.bind(emu);
     emu.startGameError = (message) => { send('error', { message: String(message) }); return origError(message); };
     window.pixelVideo.attach(emu, (info) => send('video', info));
-    emu.on('start', () => { wrapInput(emu.gameManager); send('started'); });
+    emu.on('start', () => { wrapInput(emu.gameManager); takeInput(emu); send('started'); });
     emu.on('saveSaveFiles', (data) => { if (data && data.length) send('sram', { data }); });
     send('ready');
   }

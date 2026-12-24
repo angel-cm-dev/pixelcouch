@@ -38,4 +38,7 @@ final class Engine {
     static native void glCreated();
     static native void glResized(int width, int height, float refreshRate);
     static native void glDraw();
+    static native void afterDraw();
+    /** Microseconds to wait after the screen's signal. */
+    static native int startOffset();
 }

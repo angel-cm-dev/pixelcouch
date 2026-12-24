@@ -1,6 +1,9 @@
 // PixelCouch engine for Android: runs the Snes9x core, plays its sound and draws it with light GPU filters.
 #include <jni.h>
 #include <GLES3/gl3.h>
+#define EGL_EGLEXT_PROTOTYPES
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
 #include <aaudio/AAudio.h>
 #include <android/log.h>
 #include <algorithm>
@@ -9,6 +12,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstring>
+#include <deque>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -173,24 +177,52 @@ static int16_t input(unsigned port, unsigned device, unsigned, unsigned id) {
     return (buttons[port].load(std::memory_order_relaxed) >> id) & 1;
 }
 
-// Rewind: one snapshot every few frames, in a ring with a fixed memory limit. Off on small devices.
-static std::vector<std::vector<uint8_t>> snaps;
-static size_t snapAt = 0, snapCount = 0, snapMax = 0;
+// Rewind: the newest state whole, and for each older one only what changed, within a fixed memory limit.
+// Every third frame: an odd step, so things that blink every other frame do not disappear.
+static std::vector<uint8_t> newest, scratch;
+static std::deque<std::vector<uint64_t>> deltas; // runs of {start << 32 | length, words...}, XOR with the state before
+static size_t deltaBytes = 0, snapLimit = 0;
 static int snapTick = 0;
-static const int SNAP_EVERY = 6;
+static const int STEP = 3;
 
+static void clearSnaps() { newest.clear(); scratch.clear(); deltas.clear(); deltaBytes = 0; snapTick = 0; }
 static void takeSnap() {
-    if (!snapMax) return;
+    if (!snapLimit) return;
     size_t n = retro_serialize_size();
     if (!n) return;
-    if (snaps.size() < snapMax) snaps.resize(snapMax);
-    auto &v = snaps[snapAt];
-    v.resize(n);
-    if (!retro_serialize(v.data(), n)) return;
-    snapAt = (snapAt + 1) % snapMax;
-    snapCount = std::min(snapCount + 1, snapMax);
+    scratch.resize((n + 7) & ~(size_t)7);
+    if (!retro_serialize(scratch.data(), n)) return;
+    if (newest.size() != scratch.size()) { clearSnaps(); scratch.resize((n + 7) & ~(size_t)7); if (!retro_serialize(scratch.data(), n)) return; newest = scratch; return; }
+    static std::vector<uint64_t> d;
+    d.clear();
+    auto *o = (const uint64_t *)newest.data(), *c = (const uint64_t *)scratch.data();
+    size_t words = scratch.size() / 8;
+    for (size_t i = 0; i < words;) {
+        if (i + 8 <= words && !memcmp(o + i, c + i, 64)) { i += 8; continue; }
+        if (o[i] == c[i]) { i++; continue; }
+        size_t from = i, at = d.size();
+        d.push_back(0);
+        while (i < words && o[i] != c[i]) { d.push_back(o[i] ^ c[i]); i++; }
+        d[at] = (uint64_t)from << 32 | (i - from);
+    }
+    deltas.emplace_back(d.begin(), d.end());
+    deltaBytes += d.size() * 8 + 64;
+    newest.swap(scratch);
+    while (deltaBytes > snapLimit && !deltas.empty()) { deltaBytes -= deltas.front().size() * 8 + 64; deltas.pop_front(); }
 }
-static void clearSnaps() { snaps.clear(); snaps.shrink_to_fit(); snapAt = snapCount = 0; snapTick = 0; }
+static bool stepBack() {
+    if (deltas.empty()) return false;
+    auto &d = deltas.back();
+    auto *w = (uint64_t *)newest.data();
+    for (size_t i = 0; i < d.size();) {
+        size_t from = d[i] >> 32, n = d[i] & 0xffffffff;
+        for (size_t k = 0; k < n; k++) w[from + k] ^= d[i + 1 + k];
+        i += n + 1;
+    }
+    deltaBytes -= d.size() * 8 + 64;
+    deltas.pop_back();
+    return retro_unserialize(newest.data(), retro_serialize_size());
+}
 
 static void runFrame(bool draw, bool mute) {
     renderVideo = draw;
@@ -532,8 +564,80 @@ static void drawPicture() {
     else pass(pOriginal, src, sw, sh, vw, vh, true);
 }
 
+// ---------------------------------------------------------------- Pacing
+// Asks the system when each picture was ready and when the screen collected it, and moves the start of the work so the
+// picture is ready shortly before. Too early is delay; too late waits a whole extra turn.
+namespace pace {
+static PFNEGLGETNEXTFRAMEIDANDROIDPROC nextId;
+static PFNEGLGETFRAMETIMESTAMPSANDROIDPROC times;
+static bool ready = false, usable = false;
+static std::atomic<int> offsetUs{0}; // wait after the screen's signal before starting
+struct Frame { EGLuint64KHR id = 0; double start = 0; };
+static Frame ring[8];
+static uint32_t at = 0;
+static int seen = 0, slips = 0, hold = 0;
+static double slackMin = 1e9, lastPresent = 0, delaySum = 0;
+static double sumReady = 0;
+static const double MARGIN = 3.5;
+
+static void reset() { usable = ready = false; offsetUs = 0; seen = slips = 0; hold = 120; slackMin = 1e9; lastPresent = 0; delaySum = sumReady = 0; for (auto &f : ring) f.id = 0; }
+static void setup() {
+    ready = true;
+    EGLDisplay d = eglGetCurrentDisplay();
+    EGLSurface s = eglGetCurrentSurface(EGL_DRAW);
+    const char *x = eglQueryString(d, EGL_EXTENSIONS);
+    if (!x || !strstr(x, "EGL_ANDROID_get_frame_timestamps")) { LOG("pace: not available"); return; }
+    nextId = (PFNEGLGETNEXTFRAMEIDANDROIDPROC)eglGetProcAddress("eglGetNextFrameIdANDROID");
+    times = (PFNEGLGETFRAMETIMESTAMPSANDROIDPROC)eglGetProcAddress("eglGetFrameTimestampsANDROID");
+    usable = nextId && times && eglSurfaceAttrib(d, s, EGL_TIMESTAMPS_ANDROID, EGL_TRUE);
+    LOG("pace: %s", usable ? "on" : "off");
+}
+/** At the end of a picture, before it is handed over. */
+static void frame(double start, double period, bool steady) {
+    if (!ready) setup();
+    if (!usable) return;
+    EGLDisplay d = eglGetCurrentDisplay();
+    EGLSurface s = eglGetCurrentSurface(EGL_DRAW);
+    Frame &old = ring[(at + 8 - 6) & 7];
+    if (old.id && steady) {
+        const EGLint names[3] = {EGL_RENDERING_COMPLETE_TIME_ANDROID, EGL_COMPOSITION_LATCH_TIME_ANDROID, EGL_DISPLAY_PRESENT_TIME_ANDROID};
+        EGLnsecsANDROID v[3] = {-1, -1, -1};
+        if (times(d, s, old.id, 3, names, v) && v[0] > 0 && v[1] > 0) {
+            double done = v[0] / 1e6, latch = v[1] / 1e6, show = v[2] > 0 ? v[2] / 1e6 : 0;
+            double slack = latch - done;
+            slackMin = std::min(slackMin, slack);
+            sumReady += done - old.start;
+            if (show) {
+                delaySum += show - old.start;
+                if (lastPresent && show - lastPresent > period * 1.5 && show - lastPresent < period * 4) slips++;
+                lastPresent = show;
+            }
+            seen++;
+        }
+    } else if (!steady) { seen = slips = 0; slackMin = 1e9; lastPresent = 0; delaySum = sumReady = 0; }
+    ring[at & 7].id = 0;
+    EGLuint64KHR id = 0;
+    if (nextId(d, s, &id)) { ring[at & 7].id = id; ring[at & 7].start = start; }
+    at++;
+    if (seen < 90) return;
+    double off = offsetUs / 1000.0;
+    if (slips > 1) { off -= 3; hold = 600; }                     // too tight: step back and stay there for a while
+    else if (slackMin < MARGIN - 1) off -= MARGIN - slackMin;
+    else if (slackMin > MARGIN + 1 && hold <= 0) off += std::min(2.0, slackMin - MARGIN);
+    while (off < 0) off += period;
+    while (off >= period) off -= period;
+    static int logs = 0;
+    if (++logs % 4 == 1) LOG("pace: delay %.1f ms, work %.1f, slack %.1f, slips %d, offset %.1f", delaySum / seen, sumReady / seen, slackMin, slips, off);
+    offsetUs = (int)(off * 1000);
+    hold -= seen;
+    seen = slips = 0; slackMin = 1e9; delaySum = sumReady = 0;
+}
+} // namespace pace
+
 // ---------------------------------------------------------------- Frame loop
-static double lastDraw = 0, acc = 0;
+static bool snapDue = false;
+static double lastDraw = 0, acc = 0, fastMs = 0;
+static int fastSteps = 0;
 static std::atomic<uint32_t> coreFrames{0}, drawn{0}, late{0};
 static double coreMsSum = 0, gapMax = 0;
 static std::mutex statLock;
@@ -549,14 +653,9 @@ static void drawFrame() {
     double period = 1000.0 / refresh;
     if (!paused) {
         int sp = speed;
-        if (rewinding && snapCount > 0) {
-            if (++snapTick >= 2) {
-                snapTick = 0;
-                snapAt = (snapAt + snapMax - 1) % snapMax;
-                snapCount--;
-                retro_unserialize(snaps[snapAt].data(), snaps[snapAt].size());
-                runFrame(true, true);
-            }
+        if (rewinding && snapLimit) {
+            snapTick = 0;
+            if (stepBack()) runFrame(true, true); // at the oldest moment the picture just waits
         } else {
             int n;
             if (std::fabs(refresh - coreFps) < coreFps * 0.012) {
@@ -567,14 +666,18 @@ static void drawFrame() {
                 n = (int)acc;
                 acc -= n;
             }
-            n *= sp;
+            // Fast: always the same number per picture (odd, and no catching up), as many as this device can do in time.
+            if (sp > 1) { if (!fastSteps) fastSteps = std::min(sp, 3); n = fastSteps; } else fastSteps = 0;
             double c0 = nowMs();
             int ran = 0;
             for (int i = 0; i < n; i++) {
                 runFrame(i == n - 1, sp > 1);
                 ran++;
-                if (sp > 1 && nowMs() - c0 > period * 0.8 && i < n - 2) { n = i + 2; } // as fast as this device can
-                if (snapMax && ++snapTick >= SNAP_EVERY) { snapTick = 0; takeSnap(); }
+                if (snapLimit && ++snapTick >= STEP) { snapTick = 0; if (sp > 1) takeSnap(); else snapDue = true; }
+            }
+            if (sp > 1 && n > 2) {
+                fastMs = fastMs ? fastMs * 0.9 + (nowMs() - c0) * 0.1 : nowMs() - c0;
+                if (fastMs > period * 1.6) { fastSteps = 2; fastMs = 0; }
             }
             coreFrames += ran;
             std::lock_guard<std::mutex> s(statLock);
@@ -582,6 +685,7 @@ static void drawFrame() {
         }
     }
     drawPicture();
+    pace::frame(now, period, !paused && speed == 1 && !rewinding && settle <= 0);
     drawn++;
     if (dt > period * 1.5) late++;
     { std::lock_guard<std::mutex> s(statLock); gapMax = std::max(gapMax, dt); }
@@ -648,13 +752,13 @@ JNI(jboolean, load)(JNIEnv *e, jclass, jbyteArray rom, jbyteArray sram, jstring 
     void *mem = retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
     if (mem && !save.empty()) memcpy(mem, save.data(), std::min(n, save.size()));
     size_t one = retro_serialize_size();
-    snapMax = one && rewindMb > 0 ? (size_t)rewindMb * 1048576 / one : 0;
+    snapLimit = one && rewindMb > 0 ? (size_t)rewindMb * 1048576 : 0;
     std::fill(frame.begin(), frame.end(), 0);
     frameNew = true;
     buttons[0] = buttons[1] = 0;
     speed = 1; rewinding = 0; acc = 0; lastDraw = 0;
     level = maxLevel; settle = 180;
-    LOG("loaded %.3f fps, sram %zu, state %zu, rewind %zu", coreFps, n, one, snapMax);
+    LOG("loaded %.3f fps, sram %zu, state %zu, rewind %zu", coreFps, n, one, snapLimit);
     return true;
 }
 JNI(void, unload)(JNIEnv *, jclass) {
@@ -710,6 +814,17 @@ JNI(jbyteArray, saveState)(JNIEnv *e, jclass) {
 }
 JNI(jboolean, loadState)(JNIEnv *e, jclass, jbyteArray a) {
     auto v = fromBytes(e, a);
+    // Saved on Windows: "RASTATE", a version, and blocks with name and size. The game is in the block "MEM ".
+    if (v.size() > 16 && !memcmp(v.data(), "RASTATE", 7)) {
+        std::vector<uint8_t> game;
+        for (size_t at = 8; at + 8 <= v.size();) {
+            size_t n = v[at + 4] | v[at + 5] << 8 | v[at + 6] << 16 | (size_t)v[at + 7] << 24;
+            if (n > v.size() - at - 8) break;
+            if (!memcmp(&v[at], "MEM ", 4)) { game.assign(v.begin() + at + 8, v.begin() + at + 8 + n); break; }
+            at += 8 + ((n + 7) & ~(size_t)7);
+        }
+        v.swap(game);
+    }
     std::lock_guard<std::mutex> l(coreLock);
     bool ok = loaded && !v.empty() && retro_unserialize(v.data(), v.size());
     if (ok) runFrame(true, true);
@@ -769,5 +884,13 @@ JNI(void, glCreated)(JNIEnv *, jclass) {
     glDisable(GL_DITHER); glDisable(GL_DEPTH_TEST);
     LOG("GPU %s", glGetString(GL_RENDERER));
 }
-JNI(void, glResized)(JNIEnv *, jclass, jint w, jint h, jfloat hz) { surfaceW = w; surfaceH = h; if (hz > 20) refresh = hz; lastDraw = 0; settle = 90; }
+JNI(void, glResized)(JNIEnv *, jclass, jint w, jint h, jfloat hz) { surfaceW = w; surfaceH = h; if (hz > 20) refresh = hz; pace::reset(); lastDraw = 0; settle = 90; }
 JNI(void, glDraw)(JNIEnv *, jclass) { drawFrame(); }
+// After the picture was handed over: what does not need to be in time for it.
+JNI(void, afterDraw)(JNIEnv *, jclass) {
+    if (!snapDue) return;
+    std::lock_guard<std::mutex> l(coreLock);
+    snapDue = false;
+    if (loaded && !rewinding) takeSnap();
+}
+JNI(jint, startOffset)(JNIEnv *, jclass) { return pace::offsetUs; }
