@@ -1,129 +1,132 @@
-# Changelog
+# Registro de cambios
 
-All notable changes to PixelCouch are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/)
-and the project uses [Semantic Versioning](https://semver.org/).
+[🇬🇧 English](CHANGELOG.en.md)
+
+Aquí están todos los cambios importantes de PixelCouch. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/)
+y las versiones siguen [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [1.6.0] — 2026-12-23
 
-### Added
-- Right-click menu on each game, choosing several games at once (Ctrl, Shift, Ctrl+A), a list view and a slider for the size of the box art.
-- Several game folders. They refresh by themselves when a game is copied into them.
-- Games can be taken out of the library without deleting the file, and brought back.
-- Desktop shortcuts for each game, with its box art as the icon, and recent games in the taskbar menu.
-- Small window that stays on top (F6).
-- Settings for every game or only for one: volume, fast-forward and slow-motion speed, frame, brightness, contrast and color.
-- Slow motion (F2) and frame by frame (F7).
-- Timeline: a save every few minutes, to go back to any moment.
-- Undo for a save or a load made by mistake (F3).
-- Combined buttons: one key or controller button that makes a whole move.
-- Frames around the game: moving lights, wooden TV, arcade cabinet and blurred box art.
-- Filters by state, genre, year and players. State, stars and a comment for each game.
-- Statistics: time per week, streaks and most played games.
-- Check for repeated and damaged files.
-- Profiles: each person has their own saves, favorites, collections, states and achievements.
-- Automatic daily copy of the saves into a folder of OneDrive, Google Drive, Dropbox or any other.
-- Bigger text and high contrast.
+### Añadido
+- Menú de clic derecho en cada juego, selección de varios juegos a la vez (Ctrl, Shift, Ctrl+A), vista de lista y control del tamaño de las portadas.
+- Varias carpetas de juegos. Se actualizan solas cuando copias un juego en ellas.
+- Puedes quitar juegos de la biblioteca sin borrar el archivo, y recuperarlos después.
+- Accesos directos en el escritorio para cada juego, con su portada como icono, y juegos recientes en el menú de la barra de tareas.
+- Ventana pequeña siempre visible (F6).
+- Ajustes para todos los juegos o solo para uno: volumen, velocidad del avance rápido y de la cámara lenta, marco, brillo, contraste y color.
+- Cámara lenta (F2) y cuadro por cuadro (F7).
+- Línea de tiempo: guarda cada pocos minutos, para volver a cualquier momento.
+- Deshacer un guardado o una carga hechos por error (F3).
+- Botones combinados: una tecla o un botón del mando que hace un movimiento completo.
+- Marcos alrededor del juego: luces en movimiento, TV de madera, máquina arcade y portada difuminada.
+- Filtros por estado, género, año y jugadores. Estado, estrellas y un comentario para cada juego.
+- Estadísticas: tiempo por semana, rachas y juegos más jugados.
+- Detector de archivos repetidos y dañados.
+- Perfiles: cada persona tiene sus propias partidas, favoritos, colecciones, estados y logros.
+- Copia automática diaria de las partidas en una carpeta de OneDrive, Google Drive, Dropbox o cualquier otra.
+- Letra más grande y alto contraste.
 
-### Changed
-- F2, F3, F6 and F7 are now used by PixelCouch. A game button set to one of them has to be chosen again.
+### Cambiado
+- PixelCouch usa ahora F2, F3, F6 y F7. Si tenías un botón del juego en una de esas teclas, tienes que elegirlo de nuevo.
 
 ## [1.5.0] — 2026-12-23
 
 ### Windows
 
-- Only one window at a time; drag games onto it to add them; open a game with a double click in Windows
-- Closing the window in the middle of a game saves it first
-- New versions are offered inside the app and installed only when you ask
-- Play time and last time of each game; order by name, last played, most played or year; "Surprise me"
-- Card of each game with year, genre, players and a short text; change its name or box art
-- Pictures (F9) and clips with sound (F10), with a gallery
-- 8 save slots instead of 4
-- Apply IPS, UPS and BPS patches to a copy; the original never changes
-- Finer rewind, and the controller is read more often
-- Achievements with your RetroAchievements account
-- Play with a friend over the internet: they do not need the game
-- Same saves on the PC and the TV
+- Una sola ventana a la vez; arrastra juegos a ella para añadirlos; abre un juego con doble clic en Windows
+- Si cierras la ventana en medio de un juego, primero se guarda
+- Las versiones nuevas se ofrecen dentro de la app y se instalan solo cuando tú lo pides
+- Tiempo jugado y última vez de cada juego; orden por nombre, último jugado, más jugado o año; «Sorpréndeme»
+- Ficha de cada juego con año, género, jugadores y un texto corto; puedes cambiar su nombre o su portada
+- Fotos (F9) y videos con sonido (F10), con su galería
+- 8 ranuras de guardado en vez de 4
+- Aplica parches IPS, UPS y BPS a una copia; el original nunca cambia
+- Rebobinado más fino, y el mando se lee más seguido
+- Logros con tu cuenta de RetroAchievements
+- Juega con un amigo por internet: no necesita tener el juego
+- Las mismas partidas en la PC y en la TV
 
-### Android and TV
+### Android y TV
 
-- Shares saves with a PC paired by code, while the library is in front
-- 8 save slots instead of 4
+- Comparte las partidas con una PC emparejada por código, mientras la biblioteca está a la vista
+- 8 ranuras de guardado en vez de 4
 
-## [1.4.6] — 2026-12-03 (Android and TV)
+## [1.4.6] — 2026-12-03 (Android y TV)
 
-- Less delay: the game draws in step with the screen and adjusts when each picture starts
-- Android devices that offer it can remember the permission of a USB controller
+- Menos retraso: el juego dibuja al ritmo de la pantalla y ajusta cuándo empieza cada imagen
+- Los equipos Android que lo ofrecen pueden recordar el permiso de un mando USB
 
-## [1.4.5] — 2026-12-03 (Android and TV)
+## [1.4.5] — 2026-12-03 (Android y TV)
 
-- Smoother fast forward and rewind, longer rewind with the same memory, and a small sign while held
+- Avance rápido y rebobinado más fluidos, rebobinado más largo con la misma memoria y un pequeño aviso mientras los mantienes
 
-## [1.4.4] — 2026-12-02 (Android and TV)
+## [1.4.4] — 2026-12-02 (Android y TV)
 
-- TV: button to close the app, also in settings, in the pause menu and with Back
-- Xbox 360 style USB receivers that Android does not read work after allowing them once per connection
-- The selection no longer leaves an open menu
+- TV: botón para cerrar la app, también en los ajustes, en el menú de pausa y con Atrás
+- Los receptores USB de estilo Xbox 360 que Android no lee funcionan después de permitirlos una vez por conexión
+- La selección ya no se sale de un menú abierto
 
 ## [1.4.3] — 2026-12-02
 
-- Every screen adapts to the size of the window; the sides also work above and below the game
-- Removed the engine's own notices, which were cut ("Fast-Forward", "Rewinding")
-- Android reads the saves made on Windows
+- Todas las pantallas se adaptan al tamaño de la ventana; los lados también funcionan arriba y abajo del juego
+- Se quitaron los avisos propios del motor, que salían cortados («Fast-Forward», «Rewinding»)
+- Android lee las partidas hechas en Windows
 
 ## [1.4.2] — 2026-12-02
 
-- Fixed: box art downloads again (the old server no longer has the list); better matching
-- Controller vibration that follows hits and explosions, with four levels
+- Corregido: las portadas se descargan otra vez (el servidor anterior ya no tiene la lista); encuentra mejor cada una
+- Vibración del mando que sigue los golpes y las explosiones, con cuatro niveles
 
 ## [1.4.1] — 2026-12-02
 
-- Own screen for keyboard and controllers, in the style of the theme, with two players; saved once for every game
-- The stick and the D-pad work at the same time
-- Fixed: the animated sides covered the controls screen
+- Pantalla propia para el teclado y los mandos, con el estilo del tema y para dos jugadores; se guarda una vez para todos los juegos
+- La palanca y la cruceta funcionan a la vez
+- Corregido: los lados animados tapaban la pantalla de controles
 
 ## [1.4.0] — 2026-12-02
 
 ### Windows
-- Picture profiles (Enhanced, Retro TV, Curved TV, Soft, Original) and cheats per game
-- Three more themes (Arcade, Handheld, Midnight), living background and animated sides beside the game
-- Loading screen with the couch, new logo and icon, new menu sounds and background music with controls
-- Collections, favorites first, preview of where each game was left
-- Buttons and turbo per game, trash for replaced saves, copy and restore of all saves
-- Kids mode with allowed games, daily time and PIN
-- Favorites and recents survive moving the folder; settings keep a backup; scanning no longer blocks the window
+- Perfiles de imagen (Mejora, TV retro, TV curva, Suave, Original) y trucos por juego
+- Tres temas más (Arcade, Portátil, Medianoche), fondo vivo y lados animados junto al juego
+- Pantalla de carga con el sofá, logo e icono nuevos, sonidos de menú nuevos y música de fondo con controles
+- Colecciones, favoritos primero y vista previa de dónde quedó cada juego
+- Botones y turbo por juego, papelera para las partidas reemplazadas, copia y recuperación de todas las partidas
+- Modo niños con juegos permitidos, tiempo diario y PIN
+- Los favoritos y los recientes se conservan al mover la carpeta; los ajustes guardan una copia; buscar juegos ya no bloquea la ventana
 
-### Android (new)
-- Native Snes9x app for phones and Android TV, with touch controls, controllers of any brand and two players
-- Games over Wi-Fi, with a code shown on the screen
-- Same themes, music, sounds and features
+### Android (nuevo)
+- App nativa de Snes9x para teléfonos y Android TV, con controles táctiles, mandos de cualquier marca y dos jugadores
+- Juegos por Wi-Fi, con un código que aparece en la pantalla
+- Los mismos temas, música, sonidos y funciones
 
-### Credits
-- Music: "Retro Flashback", made by angel-cm-dev with TopMediai
+### Créditos
+- Música: «Retro Flashback», hecha por angel-cm-dev con TopMediai
 
 ## [1.0.0] — 2026-11-12
 
-First public release.
+Primera versión pública.
 
-### Library
-- Recursive ROM scan, including extension-less dumps detected by size
-- Clean titles with region, format and hack badges
-- Accent-insensitive search, favorites, recently played
-- Filters by type (originals / hacks), region and subfolder
-- Automatic box art from libretro-thumbnails with fuzzy matching
-- "Continue playing" banner with a screenshot of where you left off
+### Biblioteca
+- Busca juegos en la carpeta y sus subcarpetas, incluidos los que no tienen extensión, que reconoce por el tamaño
+- Títulos limpios con etiquetas de región, formato y hack
+- Búsqueda sin importar tildes, favoritos y jugados hace poco
+- Filtros por tipo (originales / hacks), región y subcarpeta
+- Portadas automáticas de libretro-thumbnails, aunque el nombre no sea idéntico
+- Panel «Seguir jugando» con una captura de dónde lo dejaste
 
-### Player
-- Snes9x running inside the app as WebAssembly, with a custom pause menu
-- 4 save slots per game with screenshots, plus an autosave on exit
-- Fast-forward and rewind
-- In-game saves every 30 s and on exit, with automatic import of classic Snes9x `.srm` files
-- Guard that prevents a blank save from overwriting real progress
-- Optional classic Snes9x mode (separate window)
+### Juego
+- Snes9x dentro de la app como WebAssembly, con un menú de pausa propio
+- 4 ranuras de guardado por juego con capturas, y autoguardado al salir
+- Avance rápido y rebobinado
+- La partida del juego se guarda cada 30 s y al salir, e importa solos los `.srm` del Snes9x clásico
+- Protección para que una partida vacía no reemplace tu progreso
+- Modo Snes9x clásico opcional (en otra ventana)
 
-### Interface
-- PC mode and Controller mode with full gamepad navigation
-- Galaxy, Neon and Console themes; animated background; synthesized UI sounds
-- English and Spanish, auto-detected
-- Windows installer with icon
+### Interfaz
+- Modo PC y Modo Mando, con toda la navegación desde el mando
+- Temas Galaxia, Neón y Consola; fondo animado; sonidos de interfaz sintetizados
+- Español e inglés, detectado automáticamente
+- Instalador de Windows con icono
 
+[1.6.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.6.0
 [1.0.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.0.0

@@ -38,7 +38,7 @@
 - **Copia automática** de tus partidas en tu carpeta de OneDrive, Google Drive o Dropbox.
 - **Más cómodo de leer:** letra más grande y alto contraste.
 
-La lista completa está en el [registro de cambios](CHANGELOG.md) (en inglés).
+La lista completa está en el [registro de cambios](CHANGELOG.md).
 
 ## ✨ ¿Por qué PixelCouch?
 
