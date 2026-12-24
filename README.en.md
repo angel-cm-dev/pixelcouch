@@ -15,10 +15,10 @@
 [**⬇️ Download**](https://github.com/angel-cm-dev/pixelcouch/releases/latest) ·
 [Features](#-features) ·
 [Screenshots](#-screenshots) ·
-[Controller](#-made-for-the-couch) ·
-[Build](#-build-from-source) ·
+[Controller](#%EF%B8%8F-made-for-the-couch) ·
+[Build](#%EF%B8%8F-build-from-source) ·
 [FAQ](#-faq) ·
-[🇪🇸 Español](README.es.md)
+[🇪🇸 Español](README.md)
 
 </div>
 
@@ -163,6 +163,9 @@ for the [Snes9x](https://github.com/snes9xgit/snes9x) core that focuses on every
 | Pause (in game) | **Select + Start** or Home | <kbd>Esc</kbd> |
 | Fast-forward / rewind (hold) | **RT / LT** | <kbd>Space</kbd> / <kbd>Backspace</kbd> |
 | Quick save / load | — | <kbd>F5</kbd> / <kbd>F8</kbd> |
+| Slow motion / frame by frame | — | <kbd>F2</kbd> / <kbd>F7</kbd> |
+| Undo a save or load | — | <kbd>F3</kbd> |
+| Small window on top | — | <kbd>F6</kbd> |
 | Picture / clip | Pause → More | <kbd>F9</kbd> / <kbd>F10</kbd> |
 
 In-game buttons map like a real SNES pad. Keyboard: A = <kbd>Z</kbd>, B = <kbd>X</kbd>, X = <kbd>A</kbd>,
@@ -178,7 +181,7 @@ You can remap everything from **Pause → Change controls**.
 PixelCouch is an [Electron](https://www.electronjs.org/) app. ROMs are served to the player through a private
 `app://` protocol that only exposes files inside the folder you chose. The Snes9x libretro core runs as WebAssembly,
 loaded by [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS), with all of its chrome replaced by PixelCouch's own UI.
-Everything works offline. The only network request is the optional box-art download.
+You can play offline. It only connects for box art, game information, achievements, online play and to check for new versions.
 
 <img src="docs/assets/divider.svg" width="100%" alt="">
 
@@ -255,9 +258,9 @@ docs/                README art and screenshots
 - [x] Embedded Snes9x (WebAssembly) with pause menu, save slots, rewind and fast-forward
 - [x] Automatic box art, filters, Continue playing
 - [x] Controller mode, themes, English & Spanish
+- [x] Retro TV picture, settings and cheats per game
+- [x] Profiles, statistics and timeline
 - [ ] macOS and Linux builds
-- [ ] CRT / scanline shaders
-- [ ] Per-game settings and cheats browser
 - [ ] More languages (contributions welcome: it's one file, [`renderer/i18n.js`](renderer/i18n.js))
 - [ ] Other cores (NES, Game Boy, Genesis…)
 

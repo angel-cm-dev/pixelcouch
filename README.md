@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="PixelCouch — el lanzador más bonito para Snes9x, listo para el sofá" width="100%">
+<img src="docs/assets/banner.es.svg" alt="PixelCouch — el lanzador más bonito para Snes9x, listo para el sofá" width="100%">
 
 <br>
 
@@ -15,10 +15,10 @@
 [**⬇️ Descargar**](https://github.com/angel-cm-dev/pixelcouch/releases/latest) ·
 [Funciones](#-funciones) ·
 [Capturas](#-capturas) ·
-[Mando](#-hecho-para-el-sofá) ·
-[Compilar](#-compilar-desde-el-código) ·
+[Mando](#%EF%B8%8F-hecho-para-el-sofá) ·
+[Compilar](#%EF%B8%8F-compilar-desde-el-código) ·
 [Preguntas](#-preguntas-frecuentes) ·
-[🇬🇧 English](README.md)
+[🇬🇧 English](README.en.md)
 
 </div>
 
@@ -28,8 +28,17 @@
   <img src="docs/screenshots/library-es.png" alt="Biblioteca de PixelCouch con portadas, búsqueda, filtros y Seguir jugando" width="92%">
 </p>
 
-### Novedades de la 1.6
-Menú de clic derecho, varias carpetas, vista de lista, accesos directos, perfiles, copias automáticas, estadísticas, línea de tiempo, deshacer (F3), cámara lenta (F2), cuadro por cuadro (F7), ventana pequeña siempre visible (F6), botones combinados, marcos y ajustes por juego.
+## 🆕 Novedades de la 1.6
+
+- **Línea de tiempo:** guarda un momento cada pocos minutos y puedes volver al que quieras. Con <kbd>F3</kbd> deshaces un guardado o una carga.
+- **Cada juego a tu manera:** volumen, velocidad, color y marco para todos los juegos o solo para uno.
+- **Para las partes difíciles:** cámara lenta, cuadro por cuadro y botones combinados.
+- **Biblioteca más completa:** varias carpetas, vista de lista, clic derecho, estado y estrellas, estadísticas y detector de archivos repetidos o dañados.
+- **Perfiles:** cada persona tiene sus partidas, favoritos y colecciones.
+- **Copia automática** de tus partidas en tu carpeta de OneDrive, Google Drive o Dropbox.
+- **Más cómodo de leer:** letra más grande y alto contraste.
+
+La lista completa está en el [registro de cambios](CHANGELOG.md) (en inglés).
 
 ## ✨ ¿Por qué PixelCouch?
 
@@ -163,6 +172,9 @@ moderna para el núcleo de [Snes9x](https://github.com/snes9xgit/snes9x) centrad
 | Pausa (en el juego) | **Select + Start** o Home | <kbd>Esc</kbd> |
 | Avance rápido / rebobinar (mantener) | **RT / LT** | <kbd>Espacio</kbd> / <kbd>Retroceso</kbd> |
 | Guardado / carga rápida | — | <kbd>F5</kbd> / <kbd>F8</kbd> |
+| Cámara lenta / cuadro por cuadro | — | <kbd>F2</kbd> / <kbd>F7</kbd> |
+| Deshacer guardar o cargar | — | <kbd>F3</kbd> |
+| Ventana pequeña siempre visible | — | <kbd>F6</kbd> |
 | Foto / video | Pausa → Más | <kbd>F9</kbd> / <kbd>F10</kbd> |
 
 En el juego, los botones funcionan como un mando de SNES. Teclado: A = <kbd>Z</kbd>, B = <kbd>X</kbd>, X = <kbd>A</kbd>,
@@ -173,12 +185,12 @@ Puedes cambiarlos en **Pausa → Cambiar controles**.
 
 ## ⚙️ Cómo funciona
 
-<p align="center"><img src="docs/assets/how-it-works.svg" alt="Tu carpeta de ROMs → PixelCouch → núcleo Snes9x en WebAssembly → tú jugando" width="100%"></p>
+<p align="center"><img src="docs/assets/how-it-works.es.svg" alt="Tu carpeta de ROMs → PixelCouch → núcleo Snes9x en WebAssembly → tú jugando" width="100%"></p>
 
 PixelCouch es una app de [Electron](https://www.electronjs.org/). Las ROMs llegan al reproductor por un protocolo
 privado `app://` que solo expone archivos de la carpeta que elegiste. El núcleo libretro de Snes9x corre como WebAssembly,
 cargado por [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS), con toda su interfaz sustituida por la de PixelCouch.
-Funciona sin conexión; lo único que usa internet es la descarga opcional de portadas.
+Para jugar no necesita internet. Solo se conecta para portadas, información de los juegos, logros, jugar en línea y buscar versiones nuevas.
 
 ## ⬇️ Instalar
 
@@ -209,9 +221,9 @@ Opcional: para usar **Ajustes → Dónde jugar → Snes9x clásico**, descarga `
 - [x] Snes9x integrado (WebAssembly) con pausa, ranuras, rebobinar y avance rápido
 - [x] Portadas automáticas, filtros y Seguir jugando
 - [x] Modo Mando, temas, español e inglés
+- [x] Imagen de TV retro, ajustes y trucos por juego
+- [x] Perfiles, estadísticas y línea de tiempo
 - [ ] Versiones para macOS y Linux
-- [ ] Filtros CRT / líneas de escaneo
-- [ ] Ajustes por juego y explorador de trucos
 - [ ] Más idiomas (¡se agradecen! es un solo archivo: [`renderer/i18n.js`](renderer/i18n.js))
 - [ ] Otros núcleos (NES, Game Boy, Genesis…)
 
