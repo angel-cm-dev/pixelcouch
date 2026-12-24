@@ -5,6 +5,18 @@
 Aquí están todos los cambios importantes de PixelCouch. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/)
 y las versiones siguen [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.7.0] — 2026-12-24
+
+### Añadido
+- Guía de inicio en tres pasos: tus juegos, las carátulas y probar el mando. Se puede repetir desde Ajustes.
+- «Para jugar hoy»: dices cuánto tiempo tienes y PixelCouch sugiere qué seguir, qué dejaste a medias y qué nunca abriste.
+- Notas y pistas de cada juego, con texto, la pantalla del momento o una imagen tuya. Se ven en la pausa.
+- Retos con cronómetro: crea uno desde donde estás, con o sin rebobinar y cámara lenta, termina con F4 y mejora tu tiempo. Tu partida normal no cambia.
+- La copia de tus partidas incluye también las notas y los retos.
+
+### Cambiado
+- PixelCouch usa ahora F4. Si tenías un botón del juego en esa tecla, tienes que elegirlo de nuevo.
+
 ## [1.6.0] — 2026-12-23
 
 ### Añadido
@@ -128,5 +140,6 @@ Primera versión pública.
 - Español e inglés, detectado automáticamente
 - Instalador de Windows con icono
 
+[1.7.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.7.0
 [1.6.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.6.0
 [1.0.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.0.0

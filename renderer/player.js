@@ -36,13 +36,13 @@
 
   // PixelCouch handles: Esc (pause), F11 (fullscreen), F5/F8 (quick save/load),
   // Space (hold to fast-forward) and Backspace (hold to rewind).
-  // F9 takes a picture and F10 starts or ends a clip. F2 slow motion, F3 undo, F6 small window, F7 frame by frame.
-  const HANDLED = new Set(['Escape', 'F11', 'F2', 'F3', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', ' ', 'Backspace']);
+  // F4 ends a challenge. F9 takes a picture and F10 starts or ends a clip. F2 slow motion, F3 undo, F6 small window, F7 frame by frame.
+  const HANDLED = new Set(['Escape', 'F11', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', ' ', 'Backspace']);
   let macros = [];
   const forward = (down) => (e) => {
     const m = !HANDLED.has(e.key) && !e.ctrlKey && macros.find((o) => o.key?.code === e.keyCode);
     if (m) { e.preventDefault(); e.stopPropagation(); if (down && !e.repeat) playMacro(m); return; }
-    if (!HANDLED.has(e.key)) return;
+    if (!HANDLED.has(e.key) || e.altKey) return; // Alt+F4 closes the window
     e.preventDefault();
     e.stopPropagation();
     if (down && e.repeat) return;

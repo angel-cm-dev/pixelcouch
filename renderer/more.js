@@ -305,6 +305,7 @@ window.more = (() => {
     const p = E.page(T('Más', 'More'), g.title, E.close);
     const act = (icon, name, key, run) => p.row(icon, name, key, () => { E.close(); x.player.resume(); run(); });
     if (x.player.canUndo()) act('undo', x.player.canUndo() === 'load' ? T('Deshacer la carga', 'Undo the load') : T('Deshacer el guardado', 'Undo the save'), 'F3', () => x.player.undo());
+    p.row('flag', T('Retos', 'Challenges'), null, () => window.plus.runs(g, again));
     p.row('clock', T('Línea de tiempo', 'Timeline'), null, () => window.desk.timeline(g, again));
     act('clock', T('Cámara lenta', 'Slow motion'), 'F2', () => x.player.slow());
     act('step', T('Cuadro por cuadro', 'Frame by frame'), 'F7', () => x.player.step());

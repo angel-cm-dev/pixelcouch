@@ -58,6 +58,8 @@ window.desk = (() => {
       ['star', fav ? T('Quitar de favoritos', 'Remove from favorites') : T('Agregar a favoritos', 'Add to favorites'), () => x.toggleFavorite(g)],
       ['stack', T('Colecciones…', 'Collections…'), () => E.gameCollections(g, null, E.close)],
       ['note', T('Estado y nota…', 'State and note…'), () => marks(g, E.close)],
+      ['text', T('Notas y pistas…', 'Notes and hints…'), () => window.plus.notes(g)],
+      ['flag', T('Retos…', 'Challenges…'), () => window.plus.runs(g)],
       ['bars', T('Ajustes de este juego…', 'Settings of this game…'), () => playPage(g, E.close)],
       '-',
       ['info', T('Ficha del juego', 'About this game'), () => window.more.info(g, E.close)],

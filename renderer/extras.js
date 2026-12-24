@@ -7,8 +7,10 @@ window.extras = (() => {
   let x = null; // { api, state, sfx, toast, setConfig, render, launch, gameById, player }
   let root;
   let back = null;
+  let padWatch = null; // a page that tries the controller takes its buttons
 
   const ICONS = {
+    flag: 'M6 21V4h11l-2 4 2 4H6', sun: 'M12 8a4 4 0 0 1 0 8 4 4 0 0 1 0-8zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400',
     note: 'M5 4h14v16H5zM8.5 9h7M8.5 12.5h7M8.5 16h4', bars: 'M5 20V10M12 20V4M19 20v-7', link: 'M10 14l4-4M8 11l-2.5 2.5a3.5 3.5 0 0 0 5 5L13 16M16 13l2.5-2.5a3.5 3.5 0 0 0-5-5L11 8', undo: 'M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9',
     eye: 'M3 3l18 18M10 6.3A9 9 0 0 1 21 12a14 14 0 0 1-2.6 3.3M6.5 8A14 14 0 0 0 3 12a9.300 9.300 0 0 0 13 4.600', search: 'M10.500 4a6.500 6.500 0 0 1 0 13 6.500 6.500 0 0 1 0-13zM15.500 15.500L20 20', bolt: 'M13 3L5 13.500h6L10 21l8-10.500h-6z',
     cloud: 'M7 18.500a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 11a3.800 3.800 0 0 1-.5 7.500z', mini: 'M3.500 5h17v14h-17zM12 12h6v4.500h-6z', step: 'M6 5v14l9-7zM18 5v14',
@@ -25,9 +27,10 @@ window.extras = (() => {
 
   // ---------- Panel ----------
   const isOpen = () => !!root && !root.hidden;
-  const controls = () => [...root.querySelectorAll('button, input')].filter((e) => !e.disabled);
+  const controls = () => [...root.querySelectorAll('button, input, textarea')].filter((e) => !e.disabled);
   function page(label, title, onBack, focusKey) {
     stopCapture();
+    padWatch = null;
     delete document.documentElement.dataset.tune;
     root.classList.remove('wide');
     const box = $('#extras-rows');
@@ -69,6 +72,8 @@ window.extras = (() => {
   function close() {
     if (!isOpen()) return;
     stopCapture();
+    if (padWatch) quietUntil = performance.now() + 350;
+    padWatch = null;
     delete document.documentElement.dataset.tune;
     root.hidden = true;
     back = null;
@@ -92,6 +97,7 @@ window.extras = (() => {
     if (!isOpen()) return false;
     if (capture) { captureKey(e); return true; }
     const typing = document.activeElement?.tagName === 'INPUT';
+    if (document.activeElement?.tagName === 'TEXTAREA' && e.key !== 'Escape' && e.key !== 'Tab') return true;
     if (e.key === 'Escape') { e.preventDefault(); goBack(); }
     else if (e.key === 'ArrowDown' || (e.key === 'ArrowRight' && !typing)) { e.preventDefault(); move(1, e.key === 'ArrowDown'); }
     else if (e.key === 'ArrowUp' || (e.key === 'ArrowLeft' && !typing)) { e.preventDefault(); move(-1, e.key === 'ArrowUp'); }
@@ -101,6 +107,7 @@ window.extras = (() => {
   }
   function onPad({ type, name }) {
     if (!isOpen()) return false;
+    if (padWatch) { padWatch({ type, name }); return true; }
     if (type === 'release' || capture || performance.now() < quietUntil) return true;
     if (name === 'UP' || name === 'LEFT') move(-1, name === 'UP');
     else if (name === 'DOWN' || name === 'RIGHT') move(1, name === 'DOWN');
@@ -193,20 +200,23 @@ window.extras = (() => {
     p.row('back', T('Volver', 'Back'), null, goBack);
     p.end();
   }
-  async function game(g) {
+  async function game(g, onBack) {
+    const here = () => game(g, onBack);
     const slots = await x.api.listSlots(g.id);
     const started = slots.some((s) => s.slot === 'auto' && s.exists);
     const fav = x.state.config.favorites.includes(g.id);
-    const p = page(T('Juego', 'Game'), g.title, close);
+    const p = page(T('Juego', 'Game'), g.title, onBack);
     p.row('play', started ? T('Seguir jugando', 'Continue playing') : T('Jugar', 'Play'), null, () => { close(); x.launch(g, { resume: started }); });
     if (started) p.row('restart', T('Empezar desde el inicio', 'Start over'), null, () => { close(); x.launch(g, {}); });
     p.row('star', fav ? T('Quitar de favoritos', 'Remove from favorites') : T('Agregar a favoritos', 'Add to favorites'), null, () => { close(); x.toggleFavorite(g); });
     if (!kidsOn()) {
-      p.row('stack', T('Colecciones', 'Collections'), null, () => gameCollections(g));
-      p.row('note', T('Estado y nota', 'State and note'), null, () => window.desk.marks(g, () => game(g)));
-      p.row('bars', T('Ajustes de este juego', 'Settings of this game'), null, () => window.desk.playPage(g, () => game(g)));
+      p.row('stack', T('Colecciones', 'Collections'), null, () => gameCollections(g, null, here));
+      p.row('note', T('Estado y nota', 'State and note'), null, () => window.desk.marks(g, here));
+      p.row('bars', T('Ajustes de este juego', 'Settings of this game'), null, () => window.desk.playPage(g, here));
     }
-    p.row('info', T('Ficha del juego', 'About this game'), null, () => window.more.info(g));
+    p.row('text', T('Notas y pistas', 'Notes and hints'), null, () => window.plus.notes(g, here));
+    p.row('flag', T('Retos', 'Challenges'), null, () => window.plus.runs(g, here));
+    p.row('info', T('Ficha del juego', 'About this game'), null, () => window.more.info(g, here));
     p.row('back', T('Volver', 'Back'), null, goBack);
     p.end();
   }
@@ -460,7 +470,7 @@ window.extras = (() => {
       root.addEventListener('click', (e) => { if (e.target === root) goBack(); });
       $('#extras-close').addEventListener('click', () => close());
     },
-    isOpen, close, onKey, onPad, T, page, ask, goBack,
+    isOpen, close, onKey, onPad, T, page, ask, goBack, watchPad: (fn) => { padWatch = fn; },
     wide: () => root.classList.add('wide'),
     addNote(text) { const n = document.createElement('p'); n.className = 'view-note'; n.textContent = text; $('#extras-rows').append(n); },
     music, collections, game, keysPage, controlsPage, gameControls, trash, backup, kidsPage, grownUp,

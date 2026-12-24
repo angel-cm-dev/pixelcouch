@@ -5,7 +5,7 @@
   const BUTTONS = [['A', 8], ['B', 0], ['X', 9], ['Y', 1], ['L', 10], ['R', 11], ['Select', 2], ['Start', 3], ['Up', 4], ['Down', 5], ['Left', 6], ['Right', 7]]
     .map(([name, id]) => ({ name, id }));
   // Used by PixelCouch itself: Escape, F2, F3, F5 to F11, Space and Backspace.
-  const RESERVED = new Set([27, 113, 114, 116, 117, 118, 119, 120, 121, 122, 32, 8]);
+  const RESERVED = new Set([27, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 32, 8]);
   const KEY_DEFAULT = [90, 88, 65, 83, 81, 69, 86, 13, 38, 40, 37, 39];
   // The stick works together with the arrows of the controller.
   const PAD_DEFAULT = [['BUTTON_1'], ['BUTTON_2'], ['BUTTON_3'], ['BUTTON_4'], ['LEFT_TOP_SHOULDER'], ['RIGHT_TOP_SHOULDER'], ['SELECT'], ['START'],

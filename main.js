@@ -358,7 +358,17 @@ async function handleAppRequest(request) {
 // key = game id, or "id-auto" / "id-1".."id-8" for slots.
 const SAFE_KEY = /^[a-f0-9]{16}(-(auto|[1-8]))?$/;
 const DATA_EXT = { saves: '.srm', states: '.state', shots: '.png', cheats: '.json' };
+// Notes and challenges: one list for each game, plus a file for each picture or starting point (id-time).
+const OWN_FILES = { notes: ['notes', '.json'], notepics: ['notes', '.jpg'], runs: ['runs', '.json'], runstates: ['runs', '.state'], runshots: ['runs', '.png'] };
 const SLOTS = ['auto', '1', '2', '3', '4', '5', '6', '7', '8'];
+function ownFile(kind, key) {
+  if (!Object.hasOwn(OWN_FILES, kind) || typeof key !== 'string') return null;
+  const [folder, ext] = OWN_FILES[kind];
+  if (!(ext === '.json' ? /^[a-f0-9]{16}$/ : /^[a-f0-9]{16}-\d{13}$/).test(key)) return null;
+  const dir = path.join(dataRoot(), folder);
+  fs.mkdirSync(dir, { recursive: true });
+  return path.join(dir, key + ext);
+}
 function dataFile(kind, key) {
   if (!DATA_EXT[kind] || typeof key !== 'string' || !SAFE_KEY.test(key)) return null;
   const dir = path.join(dataRoot(), kind);
@@ -646,17 +656,30 @@ app.whenReady().then(() => {
   });
 
   ipcMain.handle('data:read', (_e, kind, key) => {
-    const file = dataFile(kind, key);
+    const file = ownFile(kind, key) || dataFile(kind, key);
     if (!file || !fs.existsSync(file)) return null;
     return new Uint8Array(fs.readFileSync(file));
   });
 
   ipcMain.handle('data:write', (_e, kind, key, bytes) => {
-    const file = dataFile(kind, key);
+    const own = ownFile(kind, key);
+    const file = own || dataFile(kind, key);
     if (!file || !(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > 64 * 1024 * 1024) return false;
+    if (own) {
+      fs.writeFileSync(`${own}.tmp`, Buffer.from(bytes));
+      fs.renameSync(`${own}.tmp`, own);
+      return true;
+    }
     if (kind === 'states') saves.keepReplaced(dataRoot(), key); // the old one goes to the trash
     fs.writeFileSync(file, Buffer.from(bytes));
     return true;
+  });
+
+  // Only a picture of a note, or the start of a challenge, that the player deleted.
+  ipcMain.handle('data:remove', (_e, kind, key) => {
+    const file = ['notepics', 'runstates', 'runshots'].includes(kind) ? ownFile(kind, key) : null;
+    if (file) fs.rmSync(file, { force: true });
+    return !!file;
   });
 
   // Undoing a save in an empty slot: it goes to the trash, not lost.

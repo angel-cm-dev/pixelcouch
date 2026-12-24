@@ -5,6 +5,18 @@
 All notable changes to PixelCouch are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] — 2026-12-24
+
+### Added
+- Getting started in three steps: your games, the box art and trying the controller. It can be repeated from Settings.
+- "To play today": say how much time you have and PixelCouch suggests what to go on with, what you left halfway and what you never opened.
+- Notes and hints for each game, with text, the screen of that moment or a picture of yours. They are shown in the pause menu.
+- Challenges against the clock: make one from where you are, with or without rewind and slow motion, finish with F4 and beat your time. Your own game does not change.
+- The copy of your saves also carries the notes and the challenges.
+
+### Changed
+- F4 is now used by PixelCouch. A game button set to it has to be chosen again.
+
 ## [1.6.0] — 2026-12-23
 
 ### Added
@@ -128,5 +140,6 @@ First public release.
 - English and Spanish, auto-detected
 - Windows installer with icon
 
+[1.7.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.7.0
 [1.6.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.6.0
 [1.0.0]: https://github.com/angel-cm-dev/pixelcouch/releases/tag/v1.0.0

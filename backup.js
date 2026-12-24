@@ -4,7 +4,10 @@ const path = require('path');
 const zlib = require('zlib');
 
 const SAFE = /^(saves\/[a-f0-9]{16}\.srm|states\/[a-f0-9]{16}-(auto|[1-8])\.state|shots\/[a-f0-9]{16}-(auto|[1-8])\.png|cheats\/[a-f0-9]{16}\.json)$/;
-const KINDS = ['saves', 'states', 'shots', 'cheats'];
+// Only of the PC: the TV leaves them out.
+const EXTRA = /^(notes\/[a-f0-9]{16}(\.json|-\d{13}\.jpg)|runs\/[a-f0-9]{16}(\.json|-\d{13}\.(state|png)))$/;
+const mine = (name) => SAFE.test(name) || EXTRA.test(name);
+const KINDS = ['saves', 'states', 'shots', 'cheats', 'notes', 'runs'];
 const KEEP = 8;
 
 // ---- Trash ----
@@ -77,7 +80,7 @@ function makeZip(files) {
   return Buffer.concat([...parts, ...central, end]);
 }
 /** accept(name) chooses the files; without it, only saves with known names, never a path out of the folder. */
-function readZip(buf, accept = (n) => SAFE.test(n), maxFile = 4 << 20) {
+function readZip(buf, accept = mine, maxFile = 4 << 20) {
   let end = buf.length - 22;
   while (end >= 0 && buf.readUInt32LE(end) !== 0x06054b50) end--;
   if (end < 0) throw new Error('not a zip');
@@ -112,7 +115,7 @@ function backup(root) {
     try { names = fs.readdirSync(path.join(root, kind)); } catch {}
     for (const n of names) {
       const name = `${kind}/${n}`;
-      if (SAFE.test(name)) files.push({ name, data: fs.readFileSync(path.join(root, kind, n)) });
+      if (mine(name)) files.push({ name, data: fs.readFileSync(path.join(root, kind, n)) });
     }
   }
   return { zip: makeZip(files), count: files.length };
@@ -131,4 +134,4 @@ function restore(root, buf) {
   return files.length;
 }
 
-module.exports = { SAFE, trashList, keepReplaced, trashRead, backup, restore, makeZip, readZip };
+module.exports = { SAFE, KINDS, trashList, keepReplaced, trashRead, backup, restore, makeZip, readZip };

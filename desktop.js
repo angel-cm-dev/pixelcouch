@@ -351,6 +351,7 @@ function register(tools) {
   on('moment:read', readMoment);
   on('game:shortcut', (id) => shortcut(String(id)));
   on('game:show', (file) => { if (ctx.isPlayable(file)) shell.showItemInFolder(path.normalize(file)); });
+  on('game:pal', async (file) => { try { return ctx.isPlayable(file) && check.pal(await ctx.romData(file)); } catch { return false; } });
   on('games:trash', trashGames);
   on('library:check', checkLibrary);
   on('window:mini', (v) => mini(!!v));

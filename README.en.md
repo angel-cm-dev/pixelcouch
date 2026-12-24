@@ -28,7 +28,14 @@
   <img src="docs/screenshots/library.png" alt="PixelCouch library with box art, search, filters and the Continue playing banner" width="92%">
 </p>
 
-### New in 1.6
+## 🆕 New in 1.7
+
+- **To play today:** say how much time you have and PixelCouch suggests what to go on with, what you left halfway and what you never opened.
+- **Challenges against the clock:** make one from where you are, finish with <kbd>F4</kbd> and beat your time. Your own game does not change.
+- **Notes and hints for each game:** text, the screen of that moment or a picture of yours, like a map. You see them in the pause menu.
+- **Getting started:** your games, the box art and trying the controller, in three steps.
+
+### Also, since 1.6
 Right-click menu, several folders, list view, desktop shortcuts, profiles, automatic copies, statistics, timeline, undo (F3), slow motion (F2), frame by frame (F7), small window on top (F6), combined buttons, frames, and settings for each game.
 
 ## ✨ Why PixelCouch?
@@ -126,6 +133,10 @@ for the [Snes9x](https://github.com/snes9xgit/snes9x) core that focuses on every
 <td width="50%"><img src="docs/screenshots/menu.png" alt="Right-click menu: everything about a game at hand"><p align="center"><sub><b>Right-click menu</b> · everything about a game at hand</sub></p></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/screenshots/today.png" alt="To play today: ideas for the time you have"><p align="center"><sub><b>To play today</b> · ideas for the time you have</sub></p></td>
+<td width="50%"><img src="docs/screenshots/challenges.png" alt="Challenges: beat your time"><p align="center"><sub><b>Challenges</b> · beat your time</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/timeline.png" alt="Timeline: go back to any moment"><p align="center"><sub><b>Timeline</b> · go back to any moment</sub></p></td>
 <td width="50%"><img src="docs/screenshots/stats.png" alt="Statistics: hours per week and most played"><p align="center"><sub><b>Statistics</b> · hours per week and most played</sub></p></td>
 </tr>
@@ -165,6 +176,7 @@ for the [Snes9x](https://github.com/snes9xgit/snes9x) core that focuses on every
 | Quick save / load | — | <kbd>F5</kbd> / <kbd>F8</kbd> |
 | Slow motion / frame by frame | — | <kbd>F2</kbd> / <kbd>F7</kbd> |
 | Undo a save or load | — | <kbd>F3</kbd> |
+| Finish a challenge | Pause → I finished | <kbd>F4</kbd> |
 | Small window on top | — | <kbd>F6</kbd> |
 | Picture / clip | Pause → More | <kbd>F9</kbd> / <kbd>F10</kbd> |
 

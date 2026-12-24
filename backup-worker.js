@@ -8,7 +8,7 @@ const saves = require('./backup');
 /** jobs: [{ id, root, dir, prefix, day, sign, keep }] */
 function run({ id, root, dir, prefix, day, sign, keep }) {
   const print = crypto.createHash('sha1');
-  for (const kind of ['saves', 'states', 'shots', 'cheats']) {
+  for (const kind of saves.KINDS) {
     let names = [];
     try { names = fs.readdirSync(path.join(root, kind)).sort(); } catch {}
     for (const n of names) { const st = fs.statSync(path.join(root, kind, n)); print.update(`${kind}/${n}:${st.size}:${Math.floor(st.mtimeMs)};`); }

@@ -37,4 +37,12 @@ function problem(file) {
   return '';
 }
 
-module.exports = { hash, header, problem };
+/** Made for the TVs of Europe, at 50 pictures a second. The emulator decides it with the same byte. */
+function pal(file) {
+  const rom = body(file);
+  const h = header(rom);
+  const country = h ? rom[h.at + 0x19] : 0;
+  return country >= 2 && country <= 12;
+}
+
+module.exports = { hash, header, problem, pal };

@@ -95,3 +95,29 @@ html[data-contrast="on"][data-theme] {
 [data-contrast="on"] .card.selected { box-shadow: 0 0 0 4px #ffd60a; }
 [data-contrast="on"] .tag { color: #fff; border: 1px solid #b8b8b8; background: #000; }
 [data-kids="on"] #open-who, [data-kids="on"] #open-stats, [data-kids="on"] .pick-bar { display: none; }
+
+/* ===== Getting started ===== */
+.steps-line { list-style: none; counter-reset: s; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 26px 0 0; padding: 0; color: var(--muted); font-size: 13px; }
+.steps-line li { counter-increment: s; display: flex; align-items: center; gap: 8px; }
+.steps-line li::before { content: counter(s); width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); color: var(--text); font-size: 12px; font-weight: 700; }
+.steps-line li:first-child { color: var(--text); }
+.steps-line li:first-child::before { background: var(--accent); color: var(--accent-ink); }
+.pad-test { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+.pad-test span { min-height: 40px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-weight: 700; }
+.pad-test span.ok { border-color: var(--accent); color: var(--text); }
+.pad-test span.on { background: var(--accent); color: var(--accent-ink); }
+
+/* ===== To play today, notes and challenges ===== */
+.ex-row .no-art { flex: none; width: 76px; height: 60px; display: grid; place-items: center; border-radius: 8px; background: var(--surface-2); font-style: normal; font-size: 24px; font-weight: 800; }
+.ex-row.goal:focus-visible small { color: inherit; }
+.note-text { flex: none; min-height: 150px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 16px; line-height: 1.5; resize: vertical; }
+.note-pic { flex: none; max-height: 46vh; padding: 0; overflow: auto; border: 1px solid var(--border); border-radius: 12px; background: #000; cursor: zoom-in; }
+.note-pic img { display: block; max-width: 100%; max-height: calc(46vh - 2px); margin: auto; }
+.note-pic.big { cursor: zoom-out; max-height: 62vh; }
+.note-pic.big img { max-width: none; max-height: none; width: 200%; }
+.run { position: absolute; top: 70px; left: 20px; z-index: 3; display: flex; align-items: baseline; gap: 10px; padding: 6px 14px; border-radius: 12px; background: rgba(0, 0, 0, .62); color: #fff; pointer-events: none; }
+.run[hidden], .pause-item[hidden] { display: none; }
+.run b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.run small { max-width: 22vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; opacity: .85; }
+.run.late b { color: #ffb4a8; }
+[data-mini="on"] .run small { display: none; }

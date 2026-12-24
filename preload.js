@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('launcher', {
   markPlayed: (romPath) => ipcRenderer.invoke('game:played', romPath),
   readData: (kind, id) => ipcRenderer.invoke('data:read', kind, id),
   writeData: (kind, id, bytes) => ipcRenderer.invoke('data:write', kind, id, bytes),
+  removeData: (kind, key) => ipcRenderer.invoke('data:remove', kind, key),
+  isPal: (romPath) => ipcRenderer.invoke('game:pal', romPath),
   classicSram: (romPath) => ipcRenderer.invoke('data:classicSram', romPath),
   kidsSetPin: (pin) => ipcRenderer.invoke('kids:setPin', pin),
   kidsCheck: (pin) => ipcRenderer.invoke('kids:check', pin),

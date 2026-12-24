@@ -3,6 +3,7 @@
 window.i18n = (() => {
   const dict = {
     en: {
+      'nav.today': 'To play today', 'guide.title': 'Getting started', 'guide.one': 'Your games', 'guide.two': 'Box art', 'guide.three': 'Controller', 'pause.notes': 'Notes and hints', 'pause.run': 'Challenge',
       'nav.stats': 'Statistics', 'filters.more': 'More filters', 'filters.status': 'State', 'filters.genre': 'Genre', 'filters.year': 'Year', 'filters.players': 'Players', 'view.size': 'Size of the box art', 'view.list': 'List or box art', 'picked.fav': 'Favorites', 'picked.col': 'Collection', 'picked.mark': 'Mark as', 'picked.hide': 'Take out', 'picked.none': 'Done', 'settings.contrast': 'High contrast', 'settings.text': 'Text size', 'settings.textNormal': 'Normal', 'settings.textBig': 'Big', 'settings.textHuge': 'Very big', 'play.title': 'Picture, sound and speed', 'who.title': 'Profiles', 'check.title': 'Repeated and damaged', 'player.mini': 'Small window on top (F6)', 'slots.line': 'Timeline', 'keys.slow': '🐢 Slow / frame by frame', 'keys.undo': '↩ Undo / small window',
       'guest.leave': 'Leave (Esc)', 'drop.text': 'Drop your games or patches here', 'sort.label': 'Order', 'random.go': 'Surprise me',
       'sort.name': 'Name', 'sort.recent': 'Last played', 'sort.time': 'Most played', 'sort.year': 'Year',
@@ -84,6 +85,7 @@ window.i18n = (() => {
       'time.now': 'just now', 'time.min': '{n} min ago', 'time.hour': '{n} h ago', 'time.yesterday': 'yesterday', 'time.days': '{n} days ago',
     },
     es: {
+      'nav.today': 'Para jugar hoy', 'guide.title': 'Guía de inicio', 'guide.one': 'Tus juegos', 'guide.two': 'Carátulas', 'guide.three': 'Mando', 'pause.notes': 'Notas y pistas', 'pause.run': 'Reto',
       'nav.stats': 'Estadísticas', 'filters.more': 'Más filtros', 'filters.status': 'Estado', 'filters.genre': 'Género', 'filters.year': 'Año', 'filters.players': 'Jugadores', 'view.size': 'Tamaño de las carátulas', 'view.list': 'Lista o carátulas', 'picked.fav': 'Favoritos', 'picked.col': 'Colección', 'picked.mark': 'Marcar como', 'picked.hide': 'Quitar', 'picked.none': 'Listo', 'settings.contrast': 'Alto contraste', 'settings.text': 'Tamaño de letra', 'settings.textNormal': 'Normal', 'settings.textBig': 'Grande', 'settings.textHuge': 'Muy grande', 'play.title': 'Imagen, sonido y velocidad', 'who.title': 'Perfiles', 'check.title': 'Repetidos y dañados', 'player.mini': 'Ventana pequeña siempre visible (F6)', 'slots.line': 'Línea de tiempo', 'keys.slow': '🐢 Lento / cuadro a cuadro', 'keys.undo': '↩ Deshacer / ventana chica',
       'guest.leave': 'Salir (Esc)', 'drop.text': 'Suelta aquí tus juegos o parches', 'sort.label': 'Orden', 'random.go': 'Sorpréndeme',
       'sort.name': 'Nombre', 'sort.recent': 'Última vez', 'sort.time': 'Más jugados', 'sort.year': 'Año',

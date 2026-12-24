@@ -28,7 +28,14 @@
   <img src="docs/screenshots/library-es.png" alt="Biblioteca de PixelCouch con portadas, búsqueda, filtros y Seguir jugando" width="92%">
 </p>
 
-## 🆕 Novedades de la 1.6
+## 🆕 Novedades de la 1.7
+
+- **Para jugar hoy:** dices cuánto tiempo tienes y PixelCouch te sugiere qué seguir, qué dejaste a medias y qué nunca abriste.
+- **Retos con cronómetro:** crea uno desde donde estás, termina con <kbd>F4</kbd> y mejora tu tiempo. Tu partida normal no cambia.
+- **Notas y pistas de cada juego:** texto, la pantalla del momento o una imagen tuya, como un mapa. Las ves en la pausa.
+- **Guía de inicio:** tus juegos, las carátulas y probar el mando, en tres pasos.
+
+### También, desde la 1.6
 
 - **Línea de tiempo:** guarda un momento cada pocos minutos y puedes volver al que quieras. Con <kbd>F3</kbd> deshaces un guardado o una carga.
 - **Cada juego a tu manera:** volumen, velocidad, color y marco para todos los juegos o solo para uno.
@@ -135,6 +142,10 @@ moderna para el núcleo de [Snes9x](https://github.com/snes9xgit/snes9x) centrad
 <td width="50%"><img src="docs/screenshots/menu-es.png" alt="Clic derecho: todo sobre el juego a la mano"><p align="center"><sub><b>Clic derecho</b> · todo sobre el juego a la mano</sub></p></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/screenshots/today-es.png" alt="Para jugar hoy: ideas según el tiempo que tienes"><p align="center"><sub><b>Para jugar hoy</b> · ideas según el tiempo que tienes</sub></p></td>
+<td width="50%"><img src="docs/screenshots/challenges-es.png" alt="Retos: mejora tu tiempo"><p align="center"><sub><b>Retos</b> · mejora tu tiempo</sub></p></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/timeline-es.png" alt="Línea de tiempo: vuelve a cualquier momento"><p align="center"><sub><b>Línea de tiempo</b> · vuelve a cualquier momento</sub></p></td>
 <td width="50%"><img src="docs/screenshots/stats-es.png" alt="Estadísticas: horas por semana y más jugados"><p align="center"><sub><b>Estadísticas</b> · horas por semana y más jugados</sub></p></td>
 </tr>
@@ -174,6 +185,7 @@ moderna para el núcleo de [Snes9x](https://github.com/snes9xgit/snes9x) centrad
 | Guardado / carga rápida | — | <kbd>F5</kbd> / <kbd>F8</kbd> |
 | Cámara lenta / cuadro por cuadro | — | <kbd>F2</kbd> / <kbd>F7</kbd> |
 | Deshacer guardar o cargar | — | <kbd>F3</kbd> |
+| Terminar un reto | Pausa → Terminé el reto | <kbd>F4</kbd> |
 | Ventana pequeña siempre visible | — | <kbd>F6</kbd> |
 | Foto / video | Pausa → Más | <kbd>F9</kbd> / <kbd>F10</kbd> |
 
