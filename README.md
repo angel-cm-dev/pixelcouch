@@ -122,12 +122,24 @@ for the [Snes9x](https://github.com/snes9xgit/snes9x) core that focuses on every
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/controller-mode.png" alt="Controller mode with big cards and gamepad hints"><p align="center"><sub><b>Controller mode</b> · Neon theme</sub></p></td>
-<td width="50%"><img src="docs/screenshots/pause-menu.png" alt="Custom pause menu with keyboard controls"><p align="center"><sub><b>Pause menu</b> · keyboard & controller cheatsheet</sub></p></td>
+<td width="50%"><img src="docs/screenshots/controller-mode.png" alt="Controller mode: big cards and gamepad hints"><p align="center"><sub><b>Controller mode</b> · big cards and gamepad hints</sub></p></td>
+<td width="50%"><img src="docs/screenshots/menu.png" alt="Right-click menu: everything about a game at hand"><p align="center"><sub><b>Right-click menu</b> · everything about a game at hand</sub></p></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/save-slots.png" alt="Save slots with screenshots and dates"><p align="center"><sub><b>Save slots</b> · with thumbnails</sub></p></td>
-<td><img src="docs/screenshots/settings.png" alt="Settings with the light Console theme"><p align="center"><sub><b>Settings</b> · Console theme</sub></p></td>
+<td width="50%"><img src="docs/screenshots/timeline.png" alt="Timeline: go back to any moment"><p align="center"><sub><b>Timeline</b> · go back to any moment</sub></p></td>
+<td width="50%"><img src="docs/screenshots/stats.png" alt="Statistics: hours per week and most played"><p align="center"><sub><b>Statistics</b> · hours per week and most played</sub></p></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/profiles.png" alt="Profiles: each person with their own saves"><p align="center"><sub><b>Profiles</b> · each person with their own saves</sub></p></td>
+<td width="50%"><img src="docs/screenshots/list.png" alt="List view: state, stars and time played"><p align="center"><sub><b>List view</b> · state, stars and time played</sub></p></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/pause-menu.png" alt="Pause menu: keyboard and controller cheatsheet"><p align="center"><sub><b>Pause menu</b> · keyboard and controller cheatsheet</sub></p></td>
+<td width="50%"><img src="docs/screenshots/save-slots.png" alt="Save slots: with thumbnails"><p align="center"><sub><b>Save slots</b> · with thumbnails</sub></p></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/frame-tv.png" alt="Frames: wooden TV, arcade and more"><p align="center"><sub><b>Frames</b> · wooden TV, arcade and more</sub></p></td>
+<td width="50%"><img src="docs/screenshots/settings.png" alt="Settings: light Console theme"><p align="center"><sub><b>Settings</b> · light Console theme</sub></p></td>
 </tr>
 </table>
 

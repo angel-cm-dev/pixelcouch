@@ -122,12 +122,24 @@ moderna para el núcleo de [Snes9x](https://github.com/snes9xgit/snes9x) centrad
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/controller-mode.png" alt="Modo Mando"><p align="center"><sub><b>Modo Mando</b> · tema Neón</sub></p></td>
-<td width="50%"><img src="docs/screenshots/pause-menu.png" alt="Menú de pausa"><p align="center"><sub><b>Menú de pausa</b> · chuleta de controles</sub></p></td>
+<td width="50%"><img src="docs/screenshots/controller-mode-es.png" alt="Modo mando: tarjetas grandes y ayudas del mando"><p align="center"><sub><b>Modo mando</b> · tarjetas grandes y ayudas del mando</sub></p></td>
+<td width="50%"><img src="docs/screenshots/menu-es.png" alt="Clic derecho: todo sobre el juego a la mano"><p align="center"><sub><b>Clic derecho</b> · todo sobre el juego a la mano</sub></p></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/save-slots.png" alt="Ranuras de guardado"><p align="center"><sub><b>Ranuras</b> · con miniaturas</sub></p></td>
-<td><img src="docs/screenshots/settings.png" alt="Ajustes"><p align="center"><sub><b>Ajustes</b> · tema Consola</sub></p></td>
+<td width="50%"><img src="docs/screenshots/timeline-es.png" alt="Línea de tiempo: vuelve a cualquier momento"><p align="center"><sub><b>Línea de tiempo</b> · vuelve a cualquier momento</sub></p></td>
+<td width="50%"><img src="docs/screenshots/stats-es.png" alt="Estadísticas: horas por semana y más jugados"><p align="center"><sub><b>Estadísticas</b> · horas por semana y más jugados</sub></p></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/profiles-es.png" alt="Perfiles: cada persona con sus partidas"><p align="center"><sub><b>Perfiles</b> · cada persona con sus partidas</sub></p></td>
+<td width="50%"><img src="docs/screenshots/list-es.png" alt="Vista de lista: estado, estrellas y tiempo jugado"><p align="center"><sub><b>Vista de lista</b> · estado, estrellas y tiempo jugado</sub></p></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/pause-menu-es.png" alt="Menú de pausa: ayuda de teclado y mando"><p align="center"><sub><b>Menú de pausa</b> · ayuda de teclado y mando</sub></p></td>
+<td width="50%"><img src="docs/screenshots/save-slots-es.png" alt="Ranuras: con miniaturas"><p align="center"><sub><b>Ranuras</b> · con miniaturas</sub></p></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/frame-tv.png" alt="Marcos: TV de madera, arcade y más"><p align="center"><sub><b>Marcos</b> · TV de madera, arcade y más</sub></p></td>
+<td width="50%"><img src="docs/screenshots/settings-es.png" alt="Ajustes: tema claro Consola"><p align="center"><sub><b>Ajustes</b> · tema claro Consola</sub></p></td>
 </tr>
 </table>
 
