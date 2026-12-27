@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 250" width="1000" height="250" role="img" aria-label="How PixelCouch works: your ROM folder, the PixelCouch app, the Snes9x WebAssembly core, and you playing with saves, rewind and a controller">
-  <defs>
+  <defs><linearGradient id="sofa2" gradientUnits="userSpaceOnUse" x1="0" y1="31" x2="0" y2="69"><stop stop-color="#EDE5FF"/><stop offset="1" stop-color="#C7B2FF"/></linearGradient><linearGradient id="sofa3" gradientUnits="userSpaceOnUse" x1="0" y1="61" x2="0" y2="74"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#E2D6FF"/></linearGradient><linearGradient id="sofa4" gradientUnits="userSpaceOnUse" x1="0" y1="51" x2="0" y2="75"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#D8C8FF"/></linearGradient><linearGradient id="sofa5" gradientUnits="userSpaceOnUse" x1="0" y1="51" x2="0" y2="75"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#D8C8FF"/></linearGradient>
     <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#211a3d"/>
       <stop offset="1" stop-color="#15112a"/>
@@ -44,10 +44,7 @@
   </g></g>
   <g transform="translate(278 40)"><g class="node n2">
     <rect width="194" height="170" rx="18" fill="url(#card)" stroke="#8b5cf6"/>
-    <g transform="translate(97 48)">
-      <circle cx="0" cy="-14" r="8" fill="#4c8dff"/><circle cx="-14" cy="0" r="8" fill="#3fb950"/>
-      <circle cx="14" cy="0" r="8" fill="#e5484d"/><circle cx="0" cy="14" r="8" fill="#f5c542"/>
-    </g>
+    <g transform="translate(43.0 -9.0) scale(1.000)"><path d="M35,73h1a2,2 0,0 1,2 2v2a2,2 0,0 1,-2 2h-1a2,2 0,0 1,-2 -2v-2a2,2 0,0 1,2 -2z" fill="#2A1466"/><path d="M72,73h1a2,2 0,0 1,2 2v2a2,2 0,0 1,-2 2h-1a2,2 0,0 1,-2 -2v-2a2,2 0,0 1,2 -2z" fill="#2A1466"/><path d="M45,31h18a10,10 0,0 1,10 10v18a10,10 0,0 1,-10 10h-18a10,10 0,0 1,-10 -10v-18a10,10 0,0 1,10 -10z" fill="url(#sofa2)"/><path d="M39,61h30a5,5 0,0 1,5 5v3a5,5 0,0 1,-5 5h-30a5,5 0,0 1,-5 -5v-3a5,5 0,0 1,5 -5z" fill="url(#sofa3)"/><path d="M33.5,51h0.0a6.5,6.5 0,0 1,6.5 6.5v11.0a6.5,6.5 0,0 1,-6.5 6.5h-0.0a6.5,6.5 0,0 1,-6.5 -6.5v-11.0a6.5,6.5 0,0 1,6.5 -6.5z" fill="url(#sofa4)"/><path d="M74.5,51h0.0a6.5,6.5 0,0 1,6.5 6.5v11.0a6.5,6.5 0,0 1,-6.5 6.5h-0.0a6.5,6.5 0,0 1,-6.5 -6.5v-11.0a6.5,6.5 0,0 1,6.5 -6.5z" fill="url(#sofa5)"/><path d="M49.3,38.2a4.7,4.7 0,1 1,9.4 0a4.7,4.7 0,1 1,-9.4 0z" fill="#4C8DFF"/><path d="M51.4,36.7a1.2,1.2 0,1 1,2.4 0a1.2,1.2 0,1 1,-2.4 0z" fill="#FFFFFF" fill-opacity=".5"/><path d="M41.099999999999994,46.4a4.7,4.7 0,1 1,9.4 0a4.7,4.7 0,1 1,-9.4 0z" fill="#3FB950"/><path d="M43.199999999999996,44.9a1.2,1.2 0,1 1,2.4 0a1.2,1.2 0,1 1,-2.4 0z" fill="#FFFFFF" fill-opacity=".5"/><path d="M57.5,46.4a4.7,4.7 0,1 1,9.4 0a4.7,4.7 0,1 1,-9.4 0z" fill="#E5484D"/><path d="M59.6,44.9a1.2,1.2 0,1 1,2.4 0a1.2,1.2 0,1 1,-2.4 0z" fill="#FFFFFF" fill-opacity=".5"/><path d="M49.3,54.6a4.7,4.7 0,1 1,9.4 0a4.7,4.7 0,1 1,-9.4 0z" fill="#F5C542"/><path d="M51.4,53.1a1.2,1.2 0,1 1,2.4 0a1.2,1.2 0,1 1,-2.4 0z" fill="#FFFFFF" fill-opacity=".5"/></g>
     <text class="t" x="97" y="104" text-anchor="middle">PixelCouch</text>
     <text class="s" x="97" y="128" text-anchor="middle">library · box art</text>
     <text class="s" x="97" y="148" text-anchor="middle">PC &amp; controller UI</text>

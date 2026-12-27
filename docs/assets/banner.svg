@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="PixelCouch — the gorgeous, couch-ready launcher for Snes9x">
-  <defs>
+  <defs><linearGradient id="sofa2" gradientUnits="userSpaceOnUse" x1="0" y1="31" x2="0" y2="69"><stop stop-color="#EDE5FF"/><stop offset="1" stop-color="#C7B2FF"/></linearGradient><linearGradient id="sofa3" gradientUnits="userSpaceOnUse" x1="0" y1="61" x2="0" y2="74"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#E2D6FF"/></linearGradient><linearGradient id="sofa4" gradientUnits="userSpaceOnUse" x1="0" y1="51" x2="0" y2="75"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#D8C8FF"/></linearGradient><linearGradient id="sofa5" gradientUnits="userSpaceOnUse" x1="0" y1="51" x2="0" y2="75"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#D8C8FF"/></linearGradient>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0d0a1a"/>
       <stop offset="0.55" stop-color="#1a1035"/>
@@ -69,13 +69,8 @@
     <rect class="tw" x="1190" y="330" width="3" height="3"/><rect class="tw" x="455" y="190" width="2" height="2"/>
   </g>
 
-  <!-- logo: four buttons -->
-  <g filter="url(#glow)" transform="translate(178 200)">
-    <circle class="dot d1" cx="0" cy="-46" r="24" fill="#4c8dff"/>
-    <circle class="dot d2" cx="-46" cy="0" r="24" fill="#3fb950"/>
-    <circle class="dot d3" cx="46" cy="0" r="24" fill="#e5484d"/>
-    <circle class="dot d4" cx="0" cy="46" r="24" fill="#f5c542"/>
-  </g>
+  <!-- logo: the couch -->
+  <g filter="url(#glow)"><g transform="translate(-24.0 0.4) scale(3.630)"><path d="M35,73h1a2,2 0,0 1,2 2v2a2,2 0,0 1,-2 2h-1a2,2 0,0 1,-2 -2v-2a2,2 0,0 1,2 -2z" fill="#2A1466"/><path d="M72,73h1a2,2 0,0 1,2 2v2a2,2 0,0 1,-2 2h-1a2,2 0,0 1,-2 -2v-2a2,2 0,0 1,2 -2z" fill="#2A1466"/><path d="M45,31h18a10,10 0,0 1,10 10v18a10,10 0,0 1,-10 10h-18a10,10 0,0 1,-10 -10v-18a10,10 0,0 1,10 -10z" fill="url(#sofa2)"/><path d="M39,61h30a5,5 0,0 1,5 5v3a5,5 0,0 1,-5 5h-30a5,5 0,0 1,-5 -5v-3a5,5 0,0 1,5 -5z" fill="url(#sofa3)"/><path d="M33.5,51h0.0a6.5,6.5 0,0 1,6.5 6.5v11.0a6.5,6.5 0,0 1,-6.5 6.5h-0.0a6.5,6.5 0,0 1,-6.5 -6.5v-11.0a6.5,6.5 0,0 1,6.5 -6.5z" fill="url(#sofa4)"/><path d="M74.5,51h0.0a6.5,6.5 0,0 1,6.5 6.5v11.0a6.5,6.5 0,0 1,-6.5 6.5h-0.0a6.5,6.5 0,0 1,-6.5 -6.5v-11.0a6.5,6.5 0,0 1,6.5 -6.5z" fill="url(#sofa5)"/><path d="M49.3,38.2a4.7,4.7 0,1 1,9.4 0a4.7,4.7 0,1 1,-9.4 0z" fill="#4C8DFF"/><path d="M51.4,36.7a1.2,1.2 0,1 1,2.4 0a1.2,1.2 0,1 1,-2.4 0z" fill="#FFFFFF" fill-opacity=".5"/><path d="M41.099999999999994,46.4a4.7,4.7 0,1 1,9.4 0a4.7,4.7 0,1 1,-9.4 0z" fill="#3FB950"/><path d="M43.199999999999996,44.9a1.2,1.2 0,1 1,2.4 0a1.2,1.2 0,1 1,-2.4 0z" fill="#FFFFFF" fill-opacity=".5"/><path d="M57.5,46.4a4.7,4.7 0,1 1,9.4 0a4.7,4.7 0,1 1,-9.4 0z" fill="#E5484D"/><path d="M59.6,44.9a1.2,1.2 0,1 1,2.4 0a1.2,1.2 0,1 1,-2.4 0z" fill="#FFFFFF" fill-opacity=".5"/><path d="M49.3,54.6a4.7,4.7 0,1 1,9.4 0a4.7,4.7 0,1 1,-9.4 0z" fill="#F5C542"/><path d="M51.4,53.1a1.2,1.2 0,1 1,2.4 0a1.2,1.2 0,1 1,-2.4 0z" fill="#FFFFFF" fill-opacity=".5"/></g></g>
 
   <!-- wordmark -->
   <g font-family="'Segoe UI', Helvetica, Arial, sans-serif">
