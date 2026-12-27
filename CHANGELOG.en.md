@@ -5,6 +5,25 @@
 All notable changes to PixelCouch are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.9.0] — 2026-12-26
+
+### Added
+- New version notice: PixelCouch looks for it by itself and shows what is new before installing. It opens only in the library, never over a game.
+- You can update now, leave it for later or skip that version. It works with the controller too.
+- The download shows how much is left, can be cancelled, and you can keep playing meanwhile.
+- When it is done you choose: restart and update, or install it when you close PixelCouch.
+- After updating you see what is new in that version.
+- "Updates" in Settings: check by hand, read what is new, turn the notice off or have it downloaded by itself.
+
+### Changed
+- The "Update" button is now in the sidebar, always in sight while there is a new version.
+- The installer and the uninstaller have the look of PixelCouch, with the couch and the TV.
+- While an update is being installed you see a PixelCouch card instead of nothing.
+
+### Fixed
+- If the download or the installation fails, PixelCouch says why and lets you try again or download it from the website.
+- The open game is saved before the installation starts.
+
 ## [1.8.0] — 2026-12-24
 
 ### Added

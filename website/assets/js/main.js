@@ -14,6 +14,13 @@
   // ---------- Language (English is in the HTML; Spanish lives here) ----------
   const ES = {
     "alt.game-page": "Ficha de un juego con sus partidas, retos y notas",
+    "u1.k": "Actualizaciones",
+    "u1.t": "Las versiones nuevas llegan a tu sofá.",
+    "u1.d": "PixelCouch te avisa cuando hay una versión nueva, te muestra qué trae y la instala por ti.",
+    "u1.1": "Ahora, más tarde o saltarla: tú eliges",
+    "u1.2": "Sigue jugando mientras se descarga",
+    "u1.3": "Primero guarda tu partida, y todo se queda como está",
+    "alt.u1": "Ventana de actualización con el sofá, la tele y la descarga",
     "v1.1": "Entra directo a la partida que quieras",
     "v1.2": "Ábrela con la tecla I, con Select o con clic derecho",
     "v1.k": "Ficha del juego",
@@ -151,7 +158,7 @@
     "hero.github": "Ver en GitHub",
     "hero.meta": "Gratis y de código abierto · Windows 10 y 11 · unos 95 MB",
     "alt.library": "Biblioteca de PixelCouch con carátulas y el panel de seguir jugando",
-    "new.title": "Lo nuevo de la 1.8",
+    "new.title": "Lo nuevo de la 1.9",
     "feat.title": "Y todo lo que rodea al juego.",
     "shots.title": "Míralo por dentro.",
     "shots.note": "Las capturas usan la biblioteca de demostración con juegos ficticios. PixelCouch no incluye juegos.",

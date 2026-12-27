@@ -1,7 +1,7 @@
 {
   "name": "pixelcouch",
   "productName": "PixelCouch",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "A gorgeous, couch-ready launcher for Snes9x: box art, save slots, rewind and full controller support.",
   "author": "angel-cm-dev",
   "license": "GPL-3.0-or-later",
@@ -61,6 +61,9 @@
       "patch.js",
       "retro.js",
       "sync.js",
+      "update.js",
+      "CHANGELOG.md",
+      "CHANGELOG.en.md",
       "renderer/**/*",
       "vendor/**/*",
       "emulator/snes9x-x64.exe",
@@ -76,7 +79,10 @@
     "nsis": {
       "oneClick": false,
       "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
+      "installerLanguages": [
+        "en_US",
+        "es_ES"
+      ],
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "PixelCouch",

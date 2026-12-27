@@ -9,6 +9,7 @@ const { pathToFileURL } = require('url');
 const saves = require('./backup');
 const covers = require('./covers');
 const features = require('./features');
+const updates = require('./update');
 const desktop = require('./desktop');
 
 const ROM_EXTENSIONS = new Set(['.sfc', '.smc', '.fig', '.swc', '.bs', '.st', '.zip', '.jma']);
@@ -70,6 +71,7 @@ const defaultConfig = {
   gameSet: {}, // game id -> sound, picture, speeds and frame, see renderer/desk.js
   playSet: {}, // the same for every game
   macros: {}, // game id -> moves made with one key
+  updates: {}, // new versions, see update.js
   timeline: 5, // minutes between automatic saves, 0 = off
   layout: 'grid', // grid | list
   cardSize: 176,
@@ -546,6 +548,7 @@ app.whenReady().then(() => {
   features.register({
     config: () => config, saveConfig: () => saveConfig(config), win: () => mainWindow, isInside, isPlayable, inLibrary, root: dataRoot, cleanName, text: dialogText, extensions: ROM_EXTENSIONS,
   });
+  updates.register({ config: () => config, saveConfig: () => saveConfig(config), win: () => mainWindow });
   desktop.register({
     config: () => config, saveConfig: () => saveConfig(config), win: () => mainWindow, root: dataRoot, roots, isInside, isPlayable, inLibrary, extensions: ROM_EXTENSIONS,
     games: () => library, romData: features.romData, text: dialogText, profileChanged: features.profileChanged,

@@ -28,7 +28,20 @@
   <img src="docs/screenshots/library-es.png" alt="Biblioteca de PixelCouch con portadas, búsqueda, filtros y Seguir jugando" width="92%">
 </p>
 
-## 🆕 Novedades de la 1.8
+## 🆕 Novedades de la 1.9
+
+<p align="center">
+  <img src="docs/screenshots/update-es.png" alt="Ventana de actualización: el sofá frente a una tele que muestra cuánto va la descarga, con las novedades debajo" width="72%">
+</p>
+
+- **Se actualiza desde la app:** cuando hay una versión nueva, PixelCouch te avisa y te muestra qué trae. Aparece en la biblioteca, nunca encima de un juego.
+- **Tú decides cuándo:** ahora, más tarde o saltar esa versión. Puedes seguir jugando mientras se descarga.
+- **Tus partidas se guardan antes de instalar,** y PixelCouch se abre solo al terminar.
+- **Instalador con estilo propio,** con el sofá y la tele.
+
+> ¿Tienes la 1.0? Esa versión no sabía buscar actualizaciones: descarga la nueva una vez y desde ahí te avisará sola.
+
+### También, desde la 1.8
 
 - **Diseño nuevo en toda la aplicación:** biblioteca, modo mando, pausa, ajustes y los seis temas.
 - **Ficha de cada juego** (tecla <kbd>I</kbd> o **Select**): tiempo jugado, partidas con su imagen, retos, notas, fotos y videos. Entras directo a la partida que quieras.

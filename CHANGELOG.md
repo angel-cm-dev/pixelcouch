@@ -5,6 +5,25 @@
 Aquí están todos los cambios importantes de PixelCouch. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/)
 y las versiones siguen [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.9.0] — 2026-12-26
+
+### Añadido
+- Aviso de versión nueva: PixelCouch la busca sola y te muestra qué trae antes de instalarla. Se abre solo en la biblioteca, nunca encima de un juego.
+- Puedes actualizar ahora, dejarlo para más tarde o saltar esa versión. También funciona con el mando.
+- La descarga muestra cuánto falta, se puede cancelar y puedes seguir jugando mientras tanto.
+- Al terminar eliges: reiniciar y actualizar, o que se instale cuando cierres PixelCouch.
+- Después de actualizar ves las novedades de la versión nueva.
+- «Actualizaciones» en Ajustes: buscar a mano, leer las novedades, apagar el aviso o hacer que se descargue sola.
+
+### Cambiado
+- El botón «Actualizar» está ahora en la barra lateral, siempre a la vista mientras haya una versión nueva.
+- El instalador y el desinstalador tienen el estilo de PixelCouch, con el sofá y la tele.
+- Mientras se instala una actualización ves una tarjeta de PixelCouch en lugar de nada.
+
+### Corregido
+- Si la descarga o la instalación fallan, PixelCouch te dice por qué y te deja intentarlo otra vez o descargarla de la página.
+- La partida abierta se guarda antes de empezar a instalar.
+
 ## [1.8.0] — 2026-12-24
 
 ### Añadido

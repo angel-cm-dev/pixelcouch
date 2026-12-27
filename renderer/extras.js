@@ -111,6 +111,12 @@ window.extras = (() => {
     const list = controls();
     if (!list.length) return;
     const at = list.indexOf(document.activeElement);
+    // Below the last button there may be text to read: the arrows scroll it.
+    const rows = $('#extras-rows');
+    if (vertical && rows.querySelector('.up-notes') && at === list.length - 1) {
+      const end = rows.scrollTop + rows.clientHeight >= rows.scrollHeight - 2;
+      if (d > 0 ? !end : rows.scrollTop > 2) { rows.scrollBy({ top: d * 130, behavior: 'smooth' }); return; }
+    }
     const step = vertical && document.activeElement?.closest('.ctl-grid') ? d * 2 : d; // the table has two columns
     const el = list[(at + step + list.length) % list.length];
     el.focus();

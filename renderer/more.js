@@ -1,5 +1,5 @@
 // More pages of the panel: card of a game, patches, pictures and clips, saves shared with the TV,
-// achievements, playing with a friend and updates.
+// achievements, and playing with a friend.
 window.more = (() => {
   'use strict';
   const E = window.extras;
@@ -286,12 +286,5 @@ window.more = (() => {
     back(p);
   }
 
-  // ---------- Updates ----------
-  async function update() {
-    const r = await x.api.checkUpdate();
-    if (r.next) return; // the banner shows it
-    x.toast(r.error ? T('No se pudo revisar. Prueba más tarde.', 'Could not check. Try later.') : T(`Tienes la última versión (${r.version})`, `You have the latest version (${r.version})`), r.error ? 'error' : '');
-  }
-
-  return { init(tools) { x = tools; }, cover, patch, rename, patchFor, gallery, tv, syncNow, goals, invite, join, inGame, update, playTime, genre, guestOpen: () => guest.isOpen() };
+  return { init(tools) { x = tools; }, cover, patch, rename, patchFor, gallery, tv, syncNow, goals, invite, join, inGame, playTime, genre, guestOpen: () => guest.isOpen() };
 })();

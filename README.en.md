@@ -28,7 +28,20 @@
   <img src="docs/screenshots/library.png" alt="PixelCouch library with box art, search, filters and the Continue playing banner" width="92%">
 </p>
 
-## 🆕 New in 1.8
+## 🆕 New in 1.9
+
+<p align="center">
+  <img src="docs/screenshots/update.png" alt="Update window: the couch in front of a TV that shows how far the download is, with what is new below" width="72%">
+</p>
+
+- **Updates from inside the app:** when there is a new version, PixelCouch tells you and shows what is new. It appears in the library, never over a game.
+- **You choose when:** now, later or skip that version. You can keep playing while it downloads.
+- **Your game is saved before installing,** and PixelCouch opens again by itself.
+- **An installer with its own look,** with the couch and the TV.
+
+> Still on 1.0? That version could not look for updates: download the new one once and from then on it will tell you.
+
+### Also, since 1.8
 
 - **New design in the whole app:** library, controller mode, pause menu, settings and the six themes.
 - **A page for each game** (<kbd>I</kbd> key or **Select**): time played, saves with their picture, challenges, notes, pictures and clips. Go straight to the save you want.
@@ -251,10 +264,11 @@ game whose file name contains the text, and `PIXELCOUCH_SHOTS=<folder>` saves a 
 
 ```
 main.js              Electron main process: settings, ROM scan, app:// protocol, saves, box art
-features.js          Adding games, play time, captures, TV, achievements and updates
+features.js          Adding games, play time, captures, TV and achievements
 covers.js, info.js   Box art; year, genre and text of each game
 patch.js             IPS, UPS and BPS patches
 sync.js, backup.js   Saves shared with the TV; copies and trash
+update.js           Finds, downloads and installs new versions
 retro.js             RetroAchievements
 preload.js           Safe IPC bridge
 renderer/

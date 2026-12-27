@@ -1,5 +1,5 @@
 // What the main process offers beyond the basics: adding games, patches, game info, play time, pictures and
-// clips, saves shared with the TV, achievements and updates. main.js passes what it needs through register().
+// clips, saves shared with the TV, and achievements. main.js passes what it needs through register().
 const fs = require('fs');
 const path = require('path');
 const { app, dialog, ipcMain, net, safeStorage, shell } = require('electron');
@@ -26,7 +26,6 @@ function freeName(dir, base, ext) {
 let ctx; // { config, saveConfig, win, isInside, extensions, cleanName, text, isPlayable }
 const isRom = (name) => ctx.extensions.has(path.extname(name).toLowerCase());
 const isPatch = (name) => /\.(ips|ups|bps)$/i.test(name);
-const send = (channel, data) => { const w = ctx.win(); if (w && !w.isDestroyed()) w.webContents.send(channel, data); };
 
 /** The game itself, also when it is inside a .zip. */
 function romData(file) {
@@ -318,31 +317,6 @@ async function sendWaiting() {
   writeJson(waitingFile(), left);
 }
 
-// ---------- Updates ----------
-let updater = null;
-function startUpdates() {
-  if (!app.isPackaged || process.env.PIXELCOUCH_DEBUG) return;
-  try { ({ autoUpdater: updater } = require('electron-updater')); } catch (err) { console.warn('[pixelcouch] updates', err.message); return; }
-  updater.autoDownload = false; // only when the player asks for it
-  updater.autoInstallOnAppQuit = false;
-  updater.logger = null;
-  updater.on('update-available', (i) => send('update', { state: 'ready', version: i.version }));
-  updater.on('download-progress', (p) => send('update', { state: 'download', percent: Math.round(p.percent) }));
-  updater.on('update-downloaded', () => { send('update', { state: 'install' }); setTimeout(() => updater.quitAndInstall(true, true), 1200); });
-  updater.on('error', () => {});
-  const check = () => updater.checkForUpdates().catch(() => {});
-  setTimeout(check, 8000);
-  setInterval(check, 12 * 3600 * 1000);
-}
-async function checkUpdate() {
-  if (!updater) return { version: app.getVersion() };
-  try {
-    const r = await updater.checkForUpdates();
-    const next = r?.updateInfo?.version;
-    return { version: app.getVersion(), next: next && r.isUpdateAvailable !== false && next !== app.getVersion() ? next : '' };
-  } catch { return { version: app.getVersion(), error: true }; }
-}
-
 function register(tools) {
   ctx = tools;
   const on = (name, run) => ipcMain.handle(name, (_e, ...a) => run(...a));
@@ -373,10 +347,7 @@ function register(tools) {
   on('retro:game', (rom) => retroOpen(String(rom)));
   on('retro:award', (id) => retroAward(Number(id)));
   on('retro:ping', () => { const a = account(); if (a && retroGame) retro.ping(post, a, retroGame.id, retroGame.hash).catch(() => {}); });
-  on('update:check', checkUpdate);
-  on('update:go', () => { updater?.downloadUpdate().catch(() => send('update', { state: 'error' })); });
   app.on('will-quit', () => endClip());
-  startUpdates();
 }
 
 module.exports = { register, ownCovers, fileFor, romData, profileChanged: () => { stats = null; retroGame = null; } };

@@ -1794,7 +1794,7 @@
     collectionRemoved: (n) => { if (state.view === `col:${n}`) setView('all'); },
     applyControls: () => player.applyControls(),
     kidsChanged: () => { applyConfig(state.config); setView('all'); renderHero(); },
-    closed: () => { if (player.isOpen()) player.focusPause(); else highlight(false); },
+    closed: () => { window.update.closed(); if (player.isOpen()) player.focusPause(); else highlight(false); },
   });
   window.more.init({
     api, state, sfx, toast, player, coverSrc, timeAgo, gameById,
@@ -1841,7 +1841,7 @@
   $('#open-music').addEventListener('click', () => { sfx.play('select'); window.extras.music(); });
   $('#open-collections').addEventListener('click', () => window.extras.collections());
   for (const [id, run] of [['#set-today', () => window.plus.today()], ['#set-guide', () => window.plus.guide()], ['#set-music', () => window.extras.music()], ['#set-kids', () => window.extras.kidsPage()], ['#set-backup', () => window.extras.backup()], ['#set-play', () => window.desk.playPage(null)], ['#set-check', () => window.desk.check()], ['#set-who', () => window.desk.profiles()], ['#set-keys', () => window.extras.keysPage()],
-    ['#set-tv', () => window.more.tv()], ['#set-gallery', () => window.more.gallery()], ['#set-goals', () => window.more.goals()], ['#set-online', () => window.more.join()], ['#set-update', () => window.more.update()]]) {
+    ['#set-tv', () => window.more.tv()], ['#set-gallery', () => window.more.gallery()], ['#set-goals', () => window.more.goals()], ['#set-online', () => window.more.join()], ['#set-update', () => window.update.page()]]) {
     $(id).addEventListener('click', () => { closeSettings(); run(); });
   }
   $('#set-frame').addEventListener('change', async (e) => applyConfig(await api.setConfig({ frame: e.target.checked })));
@@ -1884,16 +1884,11 @@
   api.onClosing?.(async () => { try { await player.close(); } finally { api.saved(); } });
 
   // ---------- New versions ----------
-  api.onUpdate?.((u) => {
-    const box = $('#update-banner');
-    box.hidden = u.state === 'error';
-    $('#update-go').hidden = u.state !== 'ready';
-    if (u.state === 'ready') $('#update-text').textContent = T(`Hay una versión nueva: ${u.version}`, `There is a new version: ${u.version}`);
-    if (u.state === 'download') $('#update-text').textContent = T(`Descargando… ${u.percent} %`, `Downloading… ${u.percent}%`);
-    if (u.state === 'install') $('#update-text').textContent = T('Instalando. PixelCouch se abre solo al terminar.', 'Installing. PixelCouch opens again by itself.');
-    if (u.state === 'error') toast(T('No se pudo descargar. Prueba más tarde.', 'It could not be downloaded. Try later.'), 'error');
+  window.update.init({
+    api, state, sfx, toast,
+    idle: () => !player.isOpen() && !window.extras.isOpen() && !window.more.guestOpen() && !window.extras.kidsOn() && els.settings.hidden && els.launching.hidden
+      && !els.app.hidden && !state.picked.size && $('#menu').hidden && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName),
   });
-  $('#update-go').addEventListener('click', () => { sfx.play('select'); api.goUpdate(); });
 
   // ---------- Keyboard ----------
   document.addEventListener('keydown', (e) => {
@@ -2153,7 +2148,10 @@
       retroGame: async () => null,
       retroAward: async () => false,
       retroPing: async () => {},
-      checkUpdate: async () => ({ version: '' }),
+      checkUpdate: async () => ({}),
+      updateState: async () => ({ state: 'idle', prefs: {} }),
+      onUpdate: (cb) => { window.__update = cb; }, // screenshots show any state with it
+      updateNotes: async () => window.__updateNotes || [],
       goUpdate: async () => {},
       addFolder: async () => null,
       dropFolder: async () => {},
